@@ -1,8 +1,9 @@
 
-superdev is a Claude Code plugin for the plan and implement loop. `/superdev:plan` interviews you until the
+superdev is a Claude Code plugin that takes a feature from a rough idea to a verified deploy. `/superdev:plan` interviews you until the
 Definition of Done is checkable and cuts the work into vertical slices. `/superdev:implement` drives the slices
-to merge, a separate reviewer checks each one, and a hook blocks the merge when the suite goes red. The chain
-continues through review, document, submit-pr, ship, verify-ship, and wrap-up, each command printing the next.
+to merge, and a separate reviewer checks each one. The chain continues through review, document, submit-pr, ship,
+verify-ship, and wrap-up, each command printing the next. Beside the chain, superdev audits tests, sweeps a whole
+repository, reports the state of every run, and publishes docs to a knowledge base.
 
 This wiki is written for adopters first and maintainers second. The repository's `AGENTS.md` files serve
 agents working in the code and are not mirrored here.
