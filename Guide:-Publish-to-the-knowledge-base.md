@@ -1,0 +1,57 @@
+`/superdev:plan` and `/superdev:document` write knowledge-base pages, but neither one sends them. Sending
+a page is a separate step, `/superdev:publish-kb`, and you run it yourself.
+
+## Why the send is a separate step
+
+A knowledge base is a reader-facing surface. A published page is a claim that a feature exists. `/plan`
+and `/document` both run before a feature reaches its readers: `/plan` runs before any of the feature is
+built, and `/document` runs while its pull request is still open. A page sent at either point can claim a
+feature that no reader can reach yet.
+
+superdev has no way to know when a feature reaches its readers. A merge is not a deploy, and a deploy is
+not a release. Only you know which of those, if any, is the moment that matters for your project. So
+superdev never sends a page on its own. It stages the page instead, and waits for you.
+
+## Staged pages
+
+For a remote knowledge base (a wiki, Confluence, or anything else reached over an API), `/plan` and
+`/document` write each page to a **staging area** in your repository instead of sending it: one file per
+page, under `.superdev/kb-pending/<scope>/`. `<scope>` is the feature the pages belong to, or `_adhoc` for
+a documentation pass that ran outside a planned feature.
+
+A local `docs/kb/` knowledge base stages nothing. Its pages are files in your repository, so they merge
+with the code the moment the pull request does. There is no separate publish step to run.
+
+## Finding out what is waiting
+
+Run `/superdev:status`. It lists every scope that holds staged pages, and how many. `/superdev:ship`
+prints the same reminder for the scope it just shipped, once, so you see it at the point a pull request
+opens.
+
+Staged pages do not expire. A scope can hold them for as long as you leave them staged, and `/superdev:status`
+keeps reporting them until you either publish or remove them.
+
+## Sending the pages
+
+Run `/superdev:publish-kb`, optionally naming the scope. With exactly one scope holding staged pages, you
+can leave the scope argument out. With more than one, the command lists them and asks which to send. It
+never guesses, because sending the wrong feature's pages to readers is the mistake this whole design
+exists to prevent.
+
+Before it sends anything, the command checks whether the scope's branch has merged. An unmerged branch is
+a warning, not a block: it asks once, and your answer decides. A merge is the one signal available for
+free, but it is not always the signal that matters. A project that releases on a schedule may have merged
+code no reader can act on yet, and a project that deploys straight from a branch may have the opposite. You
+know which is true for your project.
+
+Each staged page is then created, updated, or removed at the backend, matching what `/plan` or `/document`
+recorded for it. A page whose send fails stays staged, so a later run retries only the pages that did not
+land.
+
+## What this command does not do
+
+`/superdev:publish-kb` dispatches no subagent. The pages were already written and reviewed when `/document`
+ran; this command only moves them to the backend.
+
+No unattended run takes this command. Deciding that a feature has reached its
+readers is a human judgment, and superdev makes no attempt to automate it.

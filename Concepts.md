@@ -1,0 +1,199 @@
+The terms an adopter configures or sizes. `/superdev:setup` records the choices (and, for the toolchain,
+its findings) in the repo, so the plan and implement loop never hardcodes a specific tool. Each
+mechanism built on these terms has its own **How it works:** page.
+
+## Slice store
+
+Where a feature's plan lives: a global **Definition of Done** plus every vertical slice (a small,
+independently-green unit of work with its own spec, acceptance criteria, and dependencies on other
+slices). `/superdev:plan` writes it; `/superdev:implement` reads it and drives each slice to done.
+
+Options: GitHub Issues (each slice becomes an issue; the epic link and each dependency are two
+separate, native GitHub relations — see ADR 0011 in the repository's `docs/adr/`), Jira (each slice becomes an issue, dependencies become "blocked by" links), Forgejo/Codeberg
+Issues (each slice becomes an issue; a dependency is a `**Depends on:**` body-text line, or the
+instance's native dependency link when its issue-dependencies unit is enabled), or another tracker
+described in prose.
+
+`/superdev:setup` also records an **assignee**: the account every issue a
+run creates — the epic and each slice — is assigned to. It defaults to whoever the API token belongs to,
+or you can name a different account (useful when a shared or bot token files the issues), or `none` to
+leave issues unassigned. This is store configuration, not a property of any one slice — every issue a
+plan creates shares the same owner. See
+**How it works: Slice assignee**.
+
+## Code host
+
+Where the feature branch is pushed and the pull/merge request opens — GitHub, a self-hosted
+Forgejo/Codeberg instance, or another host. Includes the default posture (draft, ready, or push-only)
+and the base branch to target. Without a host CLI available, superdev falls back to pushing the branch
+and printing a ready-to-run command to open the PR yourself.
+
+## Documentation (in-repo)
+
+Durable technical docs live as a hierarchy of `AGENTS.md` files: a root file with project-wide rules
+and a child file per subtree that has its own durable boundary. `/superdev:plan` also records
+architecture decisions, a glossary, and path-scoped rules alongside this hierarchy.
+`/superdev:document` reconciles the whole hierarchy with the code as the third step of the implement
+chain (see below), and can also run in an **audit** mode on demand, or **bootstrap** a hierarchy from
+scratch in a repo that has none yet.
+
+A single-source rule underpins the whole hierarchy: state a fact once, in the place that owns it, and
+point to it from everywhere else. A restated fact drifts the moment the owning place changes, and review
+is what catches two documents that state one rule differently. A handful of deterministic **drift
+assertions** in superdev's own test chain check mechanical facts only — for example, a check that every
+`references/*.md` path referenced from prose still exists, and a check that every subagent has
+model-selection guard coverage. None checks how a clause is worded.
+
+A repo also names a **writing standard**, the prose style `doc-writer` applies and `doc-reader`
+verifies. See
+**How it works: Writing standard**.
+
+Both doc agents also apply a **content-type lens**: does a document tell the reader why a thing exists
+and when to reach for it, not only what it's called (interface), what to look up (reference), or how to
+perform it (procedural)? Unlike the writing standard, this lens is never configurable and never `none`,
+because content coverage is a completeness property, not a style one. See
+**How it works: Content-type lens**.
+
+## Knowledge base
+
+A knowledge base is a separate record for readers. It holds guides, mechanism pages, and concepts. It stays distinct from the `AGENTS.md` files, which serve agents working in the
+repository. A repository can configure none.
+
+Two kinds of backend exist. A local backend keeps every page as a file under `docs/kb/`. Its pages ride
+the same branch as the code, so the doc pass edits them directly and stages nothing. A remote backend
+holds pages outside the repository. A wiki and Confluence are two examples. `/superdev:plan` and
+`/superdev:document` never call a remote backend. Only `/superdev:publish-kb` does, and only once a
+human decides the feature has reached its readers.
+
+`/superdev:plan` and `/superdev:document` write each remote page as a staged file under
+`.superdev/kb-pending/<scope>/` instead of sending it. A staged file carries a `title` and one of three
+actions. `upsert` creates or replaces a page one scope owns from start to finish. `delete` removes a
+page, and finds nothing to do when the page is already gone. `patch` replaces or adds one section of a
+page many scopes share.
+
+Some pages collect one section from every scope that touches a topic, instead of belonging to one
+scope. An index page and this `Concepts` page both work this way. The outline in
+`docs/agents/knowledge-base.md` marks such a page `(aggregate)` and names the heading level its
+sections take. A scope that touches an aggregate page always stages a `patch`. It never stages an
+`upsert`. The section it did not write stays on the page.
+
+`/superdev:publish-kb` merges a `patch` with a deterministic script, `scripts/kb-patch.js`. It finds the
+live section by its heading and replaces it, or appends the new section when the heading is absent yet.
+The script leaves the rest of the page untouched.
+
+`/superdev:setup` records the backend, its audiences, its language, and an agreed outline in
+`docs/agents/knowledge-base.md`. `/superdev:plan` and `/superdev:document` fill and extend that outline
+instead of inventing their own.
+
+## Toolchain
+
+The repo's package manager and its build/lint/format/release commands, plus pointers to the linter and
+formatter configs and any style-prose docs (`CONTRIBUTING`, `CODING.md`, coding-guideline sections in
+`AGENTS.md`). `/superdev:setup` **detects** it rather than asking you to choose a backend — it scans
+build/package manifests, formatter/linter configs, and style docs, records one section per workspace in
+a monorepo, and asks you to confirm only the components it can't infer (an oddly-named script, an opaque
+build target). Tooling a config file implies but no command runs is noted as not wired. The **test**
+command is never restated here — it stays the single source in Verification, below. Re-running setup
+reconciles the profile in place: newly-found tooling is added, changed tooling is updated, removed
+tooling drops out, and your confirmed descriptions of still-present components are kept.
+
+## Verification
+
+Verification is the repo's own test command, recorded in `docs/agents/verification.md` by
+`/superdev:setup`. It is the suite the scope review runs once at its exit, over the integrated scope, and
+the suite ship's moved-base gate runs. No hook runs it on a merge, and `/superdev:implement` never runs it. Omit it and no
+step runs a suite.
+
+The file carries up to two fenced code blocks, taken by position. The first is the **full command**, run
+verbatim. The optional second is the **focused command**: the one every step inside the implement loop
+runs — the implementer's TDD increments, the lite tier's inline loop, the slice-reviewer's re-run, and the
+documentation step over its own doc commits.
+
+What makes a command the focused one is that it **costs less than the full suite**, not that it narrows
+by path. Three shapes qualify, and setup picks among them from the runner it detects:
+
+- A runner that maps a source file to the tests covering it — `vitest related`, `jest
+  --findRelatedTests` — gets a **`{paths}` form**, and it carries that runner's pass-with-no-tests flag.
+  Without the flag, a change set holding no tests reports red rather than green, which the documentation
+  step meets on every scope because its range is prose.
+- A runner with no such mapping gets a **fixed fast subset** instead — `pytest tests/unit`, the unit
+  tests with the slow integration tests left out. It names its own tests rather than deriving them from
+  the change set, so it always collects tests and never meets the failure above.
+- A **self-detecting runner flag** — `vitest --changed`, `jest -o` — carries no `{paths}` token either,
+  but computes the change set on its own exactly as a `{paths}` form does, and can collect nothing from
+  an empty one. It carries that runner's own pass-with-no-tests flag for the same reason a `{paths}` form
+  does (`vitest --changed --passWithNoTests`, `jest -o --passWithNoTests`).
+
+A repo records **no focused command** in two cases only: the full suite is already cheap, or no cheaper
+subset exists to name. Setup records which case applied, as prose beside the single block, never fenced —
+a fenced reason would be read as the focused command itself. Every caller then runs the full command,
+which is what a repo configuring nothing keeps.
+
+The **full suite** runs once for every scope, at the exit of `/superdev:review`, whatever the scope's slice
+types. No scope skips `/superdev:review` (ADR 0091). At its entry the review runs the focused command over
+the files the scope changed and hands that result to `final-reviewer`. Once the verdict comes back clean,
+the review runs the full command, unless a recorded result the tip still earns covers it. That run tests
+every slice and every base merge together. A red result opens one more fix cycle under the review's cap.
+`/superdev:implement` runs no full suite at all. See ADR 0191 in the repository's `docs/adr/`.
+
+An optional `## Timing command` section holds a command reporting what the suite's tests cost. It lives
+in a backtick span rather than a fence, so it never lands in the focused slot, and a test audit is its
+only reader.
+
+## Execution tiers
+
+Unlike the concerns above, this isn't something you configure or detect. `/superdev:implement` derives
+it automatically, every run, from how many slices the plan has:
+
+- **Full** (more than 3 slices): unblocked slices run in parallel, each in its own isolated git
+  worktree with its own implementer. Behavior slices get a separate correctness review and an
+  over-engineering review before the controller merges them one at a time.
+- **Lite** (3 slices or fewer): the controller implements each slice itself, test-first, in a single
+  dedicated scope worktree. Your own checkout is never switched. There are no per-slice worktrees, no
+  parallel workers, and no per-slice review, because the overhead isn't worth it for a plan this small.
+
+Either tier hands off the same way. `/superdev:implement` stops once every slice sits on the scope
+branch. `/superdev:review` and `/superdev:document` carry the run to a finished branch, and
+`/superdev:submit-pr` opens the pull request. `/superdev:ship` then merges it and applies the deploy
+posture. `/superdev:verify-ship` settles the criteria only a deployed system can show, and
+`/superdev:wrap-up` closes the scope anchor and cleans up the run. See
+**How it works: Command chain**.
+`/superdev:plan` tells you up front which tier your slice count will trigger.
+
+## Unattended runs
+
+superdev ships no command that drives the chain unattended. Any chain command (`/superdev:implement`,
+`/superdev:review`, `/superdev:document`, `/superdev:submit-pr`) accepts `--unattended`, an argument to
+that one invocation rather than a property of the run: a stop with a **standing answer** takes it, and a
+stop with none blocks the scope anchor instead of asking. Whoever invokes the command, a person or an
+external loop, passes the token. `/superdev:ship` carries no unattended mode.
+
+## Deploy posture
+
+What `/superdev:ship` does with a feature's deploy targets once its pull request has merged. You choose
+it once per repository, in `docs/agents/deployment.md`, through `/superdev:setup`:
+
+- `none` deploys nothing. This is also what a repository without `docs/agents/deployment.md` gets.
+- `manual` prints each target's deploy command for you to run.
+- `auto` runs each target's command against the merged commit.
+
+Each feature names its targets on its scope anchor, on a `**Deploy:**` line that `/superdev:plan` writes.
+superdev never deploys under `auto` unless you chose it, and never during an unattended run.
+
+## Seed gaps and seed deviations
+
+Each config document under `docs/agents/` starts from a seed that ships with the plugin. Later releases
+add sections and rules to the seeds, and a configured repository does not receive them on its own. A
+**seed gap** is a seed section your document lacks, or a seed rule a section lacks or contradicts.
+`/superdev:setup check` lists the seed gaps for each document, and a `/superdev:setup` re-run offers to
+add each one. Where the seed asks for a value specific to your repository, such as a triage label, the
+re-run asks the same question a first setup asks.
+
+A gap can be deliberate, for example a link direction your tracker uses the other way round. Record it
+as a **seed deviation** when the re-run offers it. The deviation goes into the document's own
+`## Seed deviations` section with your reason, and setup does not report it again. Switching to a
+different backend writes the new seed fresh and drops the old deviations.
+
+A deviation can go stale when a later release renames the rule it names. `/superdev:setup check` lists
+such a **stale deviation** without reporting it as a gap, and a re-run offers to drop it or keep it. A
+kept one is offered again until you drop it.
