@@ -14,9 +14,10 @@ and reports. Two agents do the work:
   applies the content-type lens (**How it works: Content-type lens**) and the configured writing
   standard (**How it works: Writing standard**). It commits on the current branch, performs the
   knowledge-base pass, and never pushes, merges, or rebases.
-- **`doc-reader`** reads the changed docs cold. It receives the file list, the path of
-  `docs/agents/documentation.md`, and the writer's commit range, and no narrative of the work. It
-  verifies every checkable claim against the repository, reports what fails, and changes nothing.
+- **`doc-reader`** reads the docs cold. It receives the file list, the path of
+  `docs/agents/documentation.md`, a commit range, and the tree to
+  check against, and no narrative of the work. It verifies every checkable claim against the
+  repository, reports what fails, and changes nothing.
 
 ## Reconcile against a change
 
@@ -58,15 +59,30 @@ docs. A repository with a custom documentation convention falls through to a nor
 
 ## The reader test
 
-After the writer commits, the reader checks the changed files in three passes. The cold read looks for
-ambiguity, assumed context, contradiction, and a missing conceptual layer. The grounding pass checks
-every path, command, and behavior claim against the repository. The writing-standard pass checks only
-the lines the writer's commits added.
+Every doc pass ends with a reader test, also a pass in which the writer changed nothing (ADR 0219).
+The writer's report names the docs it changed and every doc it read and judged current. When it judged
+no doc relevant, it states its reason instead. The reader's file list holds the changed docs, the
+judged-current docs, and every staged knowledge-base page whose action is not `delete`. A writer report
+that names no doc, with no page staged, leaves the reader nothing to test: the command then relays the
+writer's reason and says the reader had no in-repo doc to test.
+
+The reader checks the files in three passes. The cold read looks for ambiguity, assumed context,
+contradiction, and a missing conceptual layer. The grounding pass checks every path, command, and
+behavior claim against the repository: the scope checkout on a live run, the current checkout
+otherwise. The writing-standard pass checks only the lines the range's commits added. On a live run the
+range is the scope's own commits, which hold the writer's commits too, so the pass judges every doc line
+the scope added. On an ad-hoc run the range is the writer's commits, and a writer that committed nothing
+hands none, so that pass has no lines to judge and says so.
+
+A staged page is checked like a doc. Its body's claims are grounded against the code. Its frontmatter
+and its links into the wiki are no claims about the repository, and the writing-standard pass does not
+read it, because a staged page is not in git.
 
 The reader returns its findings most-severe-first: false claims, then incomplete ones, then style. The
 command grants one fix round. It re-dispatches the writer with the findings in that order, and whatever
-one round cannot reach goes into the report. After the writes, the command runs the test command that
-`references/test-selection.md` selects, since a doc commit can break a test that asserts prose.
+one round cannot reach goes into the report. A finding on a staged page goes to the same round, and
+the writer corrects the staged file. The command runs no test command (ADR 0189). The report states
+the reader test's result on every doc pass.
 
 ## The knowledge-base pass
 
@@ -90,8 +106,9 @@ also re-checks the Definition of Done ticks its own commits could affect (**How 
 Done ticks**), and an untick keeps the stage where it stands.
 
 A `lite` run performs the documentation pass inline, in its own context, and records that in the
-ledger. On such a run the command dispatches no writer and sends the scope's own doc commits straight to
-the reader (**How it works: Inline documentation on the lite tier**).
+ledger. The command takes no decision from that record: it dispatches the writer on every live run, so
+the writer names the docs it judges current, and the reader tests them together with the scope's changed
+docs and staged pages (**How it works: Inline documentation on the lite tier**).
 
 ## What it does not do
 
