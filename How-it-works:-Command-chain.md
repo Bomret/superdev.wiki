@@ -24,8 +24,8 @@ full-suite run, and a green result writes `reviewed` and prints
 **`/superdev:document`** dispatches `doc-writer` over the scope's range, then reader-tests the result
 with `doc-reader` in a fresh context, with one fix round. It commits in the scope checkout, writes
 `documented`, and prints `/superdev:submit-pr <scope>`. On the lite tier the implement step already did
-the writer's work inline, so document runs the reader alone (**How it works: Inline documentation on
-the lite tier**).
+the writer's work inline, and document still dispatches the writer and the reader (**How it
+works: Inline documentation on the lite tier**).
 
 **`/superdev:submit-pr`** gates on the stage, asks once about anything that has not run or stands
 unresolved, pushes the scope branch, and opens the pull request. It writes `submitted` and prints
