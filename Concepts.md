@@ -197,3 +197,30 @@ different backend writes the new seed fresh and drops the old deviations.
 A deviation can go stale when a later release renames the rule it names. `/superdev:setup check` lists
 such a **stale deviation** without reporting it as a gap, and a re-run offers to drop it or keep it. A
 kept one is offered again until you drop it.
+
+## Prepare command
+
+A new git worktree holds the tracked files only. Installed dependencies, such as a monorepo package's
+`node_modules/` or the output of `dotnet restore`, are ignored files, so a worktree superdev creates for a test
+run has none of them, and its tests can fail for that reason alone. The prepare command is the one shell command
+that makes such a worktree ready to run the tests, usually the repository's install.
+
+It lives in an optional `## Prepare command` section of `docs/agents/verification.md`, in a backtick span, in
+one of three states:
+
+- **A command**, such as `bun install --frozen-lockfile`. superdev runs it at the root of every worktree it
+  creates or reuses for a test run, before that worktree's first test run: the scopetree at implement start and
+  again at review start, each slicetree, a recreated scopetree, and the fail-to-pass run's own worktree before
+  each of its two runs.
+- **`none`**: a new worktree runs the tests as it stands, and nothing is prepared.
+- **Absent**: no section, or a section holding neither. Nothing is prepared, and a fail-to-pass run runs its own
+  control instead of reusing a passing run from the run trace, because it cannot know that its worktree holds
+  what that run's tree held.
+
+The playbooks call `scope.js prepare <tree>`, which runs the command that tree's own configuration states. A
+preparation is no test run. One that fails, or that changes a tracked file, stops the step and names the command and what happened; in a fail-to-pass
+run it makes the outcome `unknown` with a `prepare=` reason, which no reviewer reads as a verdict.
+
+`/superdev:setup` proposes the command from the repository's manifests and lockfiles, or `none`, runs a proposed
+command once in a probe worktree before it writes it, and `setup check` reports a missing section. See ADR 0218
+in the repository's `docs/adr/`.
