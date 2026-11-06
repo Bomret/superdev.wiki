@@ -64,6 +64,7 @@ configure it.
 - [How it works: Intent records](https://github.com/Bomret/superdev/wiki/How-it-works:-Intent-records): a ready intent kept in the slice store until a plan settles it.
 - [How it works: How the guards read a Bash command](https://github.com/Bomret/superdev/wiki/How-it-works:-How-the-guards-read-a-Bash-command): how merge-guard, ledger-guard, and the run trace read a command into words before they decide
 - [How it works: operator configuration](https://github.com/Bomret/superdev/wiki/How-it-works:-operator-configuration): the settings you keep in `.superdev/info.json`, and why superdev reads no environment variable
+- [How it works: A working run stays live](https://github.com/Bomret/superdev/wiki/How-it-works:-A-working-run-stays-live): how a long run keeps its run lock fresh, so no second session takes its scope checkout
 
 ## Concepts
 
