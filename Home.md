@@ -68,6 +68,8 @@ configure it.
 
 ## Concepts
 
+- [Concepts](https://github.com/Bomret/superdev/wiki/Concepts): the terms you configure or size, one section each.
+
 [Concepts](https://github.com/Bomret/superdev/wiki/Concepts) defines the terms you configure or size: slice store, code host, documentation convention,
 knowledge base, toolchain, verification, execution tiers, unattended runs, deploy posture, seed gaps.
 
