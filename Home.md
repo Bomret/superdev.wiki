@@ -76,7 +76,7 @@ knowledge base, toolchain, verification, execution tiers, unattended runs, deplo
 ## Decisions
 
 Architecture decision records live in the repository at
-[docs/adr](https://github.com/Bomret/superdev/src/branch/main/docs/adr). Pages here cite a decision by its number.
+[docs/adr](https://github.com/Bomret/superdev/tree/main/docs/adr). Pages here cite a decision by its number.
 
 ## Compatibility
 

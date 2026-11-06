@@ -33,10 +33,3 @@ next step.
 On a `lite`-tier run, when a review fix cycle lands commits after the inline documentation pass,
 superdev clears the record of that pass. `/superdev:document` then runs the full documentation
 writer, so the places the fix reported get updated.
-
-## Why these tiers
-
-Most late scope-review findings in measured runs came from scope fix cycles that left another file
-stating the old rule. The `opus` slice review caught more slice-level findings than the mid-tier model,
-and the mid-tier over-engineering pass found real duplication that the smallest model reported as lean.
-ADR 0118 in the repository records the measurements.

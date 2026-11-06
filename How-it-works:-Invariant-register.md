@@ -14,7 +14,7 @@ and `final-reviewer` read it.
 
 A Claude Code `.claude/rules/*.md` file, with a `paths:` glob, auto-loads when a matching file is read,
 but it only works inside this one harness. It also rots the moment a class moves to another file, because
-the rule keeps reading correct while it stops applying. See ADR 0077 above for the full comparison.
+the rule keeps reading correct while it stops applying. ADR 0077 in the repository's `docs/adr/` holds the full comparison.
 
 ## Entry format
 
