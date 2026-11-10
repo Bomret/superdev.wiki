@@ -38,13 +38,14 @@ A command offers only when there is exactly one next command and nothing waits o
 stop, a step you must take by hand, and an unattended run (`--unattended`) print the next command and
 offer nothing. A command that names an alternative on the `Or:` line prints it and does not offer it. When
 staged knowledge-base pages wait, the message names them, and `/superdev:publish-kb` is the alternative on
-that line. `/superdev:verify-ship` offers only once every criterion is settled. `/superdev:ship` offers
-only after a clean merge and deploy, and refuses `--unattended`.
+that line. When every criterion is settled, `/superdev:verify-ship` starts `/superdev:wrap-up` itself instead of
+offering it, and wrap-up's last message carries the offer and the `### Next` block. `/superdev:ship` refuses
+`--unattended`.
 
 `/superdev:submit-pr` offers `/superdev:ship`. The pull request is not reviewed yet at that point. Review
 it first, then answer. Starting `/superdev:ship` from the offer asks you once more before it merges.
-`/superdev:verify-ship` and `/superdev:wrap-up` do the same when an offer starts them in a new session:
-each asks you once before it acts. Your code host's approval rules and branch protection still apply.
+`/superdev:verify-ship` and `/superdev:wrap-up` ask no extra question, however they start. Your code
+host's approval rules and branch protection still apply.
 
 ## How to configure it
 
