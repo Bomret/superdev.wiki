@@ -5,7 +5,8 @@ automated chain. `/superdev:ship` merges the pull request. `/superdev:verify-shi
 that only a deployed system can show. `/superdev:wrap-up` closes the anchor and takes the run down.
 
 Only `/superdev:submit-pr` accepts `--unattended`, and `/superdev:ship` refuses it. Each of the other three
-starts only when you typed the command, asked for it, or agreed to an offer. No unattended run performs any
+starts only when you typed the command, asked for it, or agreed to an offer. `/superdev:wrap-up` also starts
+when `/superdev:verify-ship` settles every criterion. No unattended run performs any
 of the three. **How it works: Each command offers the next one** covers the offer.
 **Guide: Deploy after the merge** covers what `/superdev:ship` does after the merge.
 
@@ -96,12 +97,11 @@ instead.
   reaches you, because a started skill bypasses no gate.
 - **Any other answer** prints the command and starts nothing.
 
-Ship starts no wrap-up after a started verify-ship. Verify-ship asks about wrap-up itself, once every
-criterion is settled and no hand-sync of the anchor's criterion text is pending, because verification can
-take several passes and the close is permanent. A start that is refused, fails, or finds no such skill
-prints the command in the `### Next` block and stops. The message that asks the question names the staged
-knowledge-base pages, when any wait. The `### Next` block then carries `/superdev:publish-kb <scope>` on its
-`Or:` line, as an alternative that the question does not offer. Only the last message of the chain ends on
+Ship prints nothing after the command it started returns. A started verify-ship starts wrap-up itself once
+every criterion is settled (**Settle the open criteria** below). A start that is refused, fails, or finds no
+such skill prints the command in the `### Next` block and stops. The message that asks the question names the
+staged knowledge-base pages, when any wait. The `### Next` block then carries `/superdev:publish-kb <scope>` on
+its `Or:` line, as an alternative that the question does not offer. Only the last message of the chain ends on
 the block.
 
 ## Settle the open criteria
@@ -121,10 +121,19 @@ is such a read. It never runs a deploy target's command.
   *later*.
 
 Each verdict is written to `dod.md` and to the anchor before the next line is observed. The command is
-safe to run again. Once every line is settled, it asks whether to start `/superdev:wrap-up <scope>` and prints
-the command when you decline. It asks only when nothing waits on a hand-sync of the anchor's criterion text.
-Every other exit, an unsettled line included, prints its next command and asks nothing, because verification
-can take several passes and the close is permanent.
+safe to run again.
+
+Once every line is settled, it prints its summary and starts `/superdev:wrap-up <scope>` in the same turn,
+with no question. Starting verify-ship is the consent to close a scope whose criteria all hold, and wrap-up
+keeps every check and every question it has when you type it. Wrap-up's last message ends the run: it names
+the staged knowledge-base pages and offers the next command. Verify-ship starts no wrap-up in these cases:
+
+- A line waits on a hand-sync of the anchor's criterion text. Verify-ship names the line and prints
+  `/superdev:wrap-up <scope>` as the command to run after the hand-sync.
+- Verify-ship could not read the anchor's criteria. It prints `/superdev:wrap-up <scope>` and offers it.
+- The start of wrap-up is refused or fails. Verify-ship prints `/superdev:wrap-up <scope>` and offers it.
+- A line is still open. Verification can take several passes, so verify-ship prints its next command
+  instead.
 
 ## Close the scope
 
