@@ -1,4 +1,3 @@
-
 This page explains the fix loop behind `/superdev:review` on a live superdev scope. The review checks
 the integrated scope branch against the run's Definition of Done and fixes what it finds. It re-reviews
 until the verdict is clean or a cap is reached. The same loop shape runs per slice on the full tier.
@@ -22,8 +21,11 @@ derives acceptance criteria from the title first and only then reads the plan's,
 broken, or ceiling. It reviews the code adversarially on five axes: correctness, consistency, whole-scope
 brevity, security, and performance. The review checklist gives it named lenses: anti-patterns such as a
 weakened test net or a drive-by change, design smells, vulnerability classes, a reuse audit, and
-consistency across slices. On a `lite` scope, `simplicity-reviewer` also runs, and its over-engineering
-findings stay advisory.
+consistency across slices. Except on a full-tier scope whose every slice is `behavior`,
+`simplicity-reviewer` also runs on the entry review. The controller warrants each cut it recommends only
+when the cut honours the rules your repository documents for itself, and names each cut it declines with
+the rule the cut would break. Each warranted cut joins the findings as a Minor finding (ADR 0228). A
+re-review gets no over-engineering pass, so a cut never starts the next cycle.
 
 Findings are sorted into Critical, Important, and Minor. A `dod.md` line the reviewer calls broken is a
 Critical finding, and the controller unticks it with a note before anything is fixed. A line it calls
@@ -33,12 +35,14 @@ ceiling**).
 ## How findings are fixed
 
 An attended review reports first, then asks once, with three options: fix every finding, fix only the
-Critical and Important findings, or fix none. When the findings include an unmet criterion, the same
+Critical and Important findings, or fix none. Fix every finding includes the warranted cuts, and fix only
+the Critical and Important findings leaves them out. A set of warranted cuts alone still asks. When the findings include an unmet criterion, the same
 question also offers to accept it as unmet with your reason (**How it works: Definition of Done
-ticks**). An unattended review fixes every finding without asking.
+ticks**). An unattended review fixes every finding, warranted cuts included, without asking.
 
 Each cycle dispatches one `implementer` with the complete list of findings the chosen option covers, and
-hands it the scope checkout as its working directory. A finding that names failing behaviour gets a RED
+hands it the scope checkout as its working directory and the scope's base branch, from which the
+implementer computes the scope's range base. A finding that names failing behaviour gets a RED
 test that reproduces it first. A finding whose cause is not yet established runs the diagnosis loop
 first. A finding that names no failing behaviour, such as style or naming, takes no RED test, and the
 re-review verifies it by reading. Inside a cycle, only the focused test command runs, over the commits
@@ -63,7 +67,8 @@ advances the stage, and the review's report is their only record. A remainder wh
 Important findings are Missing RED, Pass-to-pass, or Missing fail-to-pass run advances too, and the report
 names each. A remaining Critical or Important finding of another kind, a broken criterion, or a red suite
 stops the run, even where one of those three findings remains beside it: the review writes an unresolved defect and
-leaves the stage where it is. **How it works: Unresolved defects** covers that record and how a later
+leaves the stage where it is. Its last message prints `Blocked:` with `/superdev:review <scope-slug>`, the
+command that resumes the run. A declined ask-once with such a finding standing stops the same way. **How it works: Unresolved defects** covers that record and how a later
 clean verdict clears it. An unattended run blocks the scope anchor at that point.
 
 On a clean verdict, the controller re-ticks the criteria the fix implementer reported met, clears any
@@ -136,6 +141,6 @@ pieces that catch that class sit outside the loop:
 ## What is not included
 
 The loop never fixes a defect the scope did not cause. It batches no triage records, carries no reviewer
-effort tag, and adds no Definition of Done line during a review. Over-engineering findings and ceiling
-notes gate nothing. On an ad-hoc range, with no run behind it, the review applies nothing at all: to act
-on its findings, run `/superdev:plan` and then `/superdev:implement`.
+effort tag, and adds no Definition of Done line during a review. Ceiling notes gate nothing. On an ad-hoc range, with no run behind it, a Critical or Important finding goes to
+`/superdev:plan` and then `/superdev:implement`. A remainder of only Minor findings can be fixed inline
+instead, after one yes (**How it works: Ad-hoc review fixes Minors inline**).
