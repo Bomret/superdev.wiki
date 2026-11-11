@@ -1,0 +1,245 @@
+superdev reviews its own work twice on a large plan: each slice before it merges, and the integrated scope
+before the pull request. A review that finds something fixes it in a bounded loop. This page covers what gets
+reviewed, how a reviewer reaches its verdict, how findings get fixed, the models behind each dispatch, and where
+a finding goes that the loop does not fix.
+
+## What gets reviewed
+
+### Each slice
+
+On a plan of more than three slices, the full tier, `slice-reviewer` checks each `behavior` slice before it
+merges. `mechanical` and `docs` slices get none, and a plan of three slices or fewer has no per-slice review.
+The first review's subject is the diff between the slice branch and the scope branch. A re-review's subject is
+the fix cycle's range.
+
+### The integrated scope
+
+`/superdev:review` on a live scope checks the integrated scope branch against the run's Definition of Done.
+
+- **Entry.** It runs the focused command over the files the scope changed. A red result is a Critical finding.
+- **The reviewer.** It dispatches `final-reviewer` with the anchor's title and the path to `dod.md`. The
+  reviewer derives acceptance criteria from the title before it reads the plan's (**Planning a feature**),
+  returns a verdict for every criterion (holds, broken, ceiling, or doc pass), and reviews the code
+  adversarially for correctness, consistency, whole-scope brevity, security, and performance, through the
+  review checklist's named lenses.
+- **The over-engineering pass.** `simplicity-reviewer` runs on the entry review, except on a full-tier scope
+  whose every slice is `behavior`. The controller warrants a cut it recommends only when the cut honors the
+  rules your repository documents for itself (its `AGENTS.md` or `CLAUDE.md` files, its `docs/agents/`
+  configuration, and its invariant register), and names each cut it declines with the rule it would break.
+  Each warranted cut joins the findings as a Minor (ADR 0228). A re-review gets no over-engineering pass.
+
+### A subject you name
+
+`/superdev:review` also reviews a commit range, a branch, a path, or the working tree with no run behind it.
+Such an ad-hoc review writes no run state.
+
+`/superdev:review` with no argument and `/superdev:review .` at the repository root read the same subject.
+Review takes the first step that finds one:
+
+1. **Uncommitted changes** in the working tree. When a scope run waits for review, it names that run in one line.
+2. **The branch against base**, when the current branch has commits ahead of it.
+3. **A scope run** waiting for review (stage `merged` or `documented-unreviewed`), reviewed against its
+   Definition of Done. With several, it asks which one.
+4. **The whole repository as it stands**, read-only, after listing every scope run with its stage.
+
+`.` from a subdirectory reviews that directory. An argument review cannot resolve, a path outside the checkout,
+and a ref that names a file stop with the argument named. A branch or range accepts git's revision syntax, such
+as `HEAD~3` or `main..`, and one holding whitespace, a shell character, or a leading `-` is refused. A path whose
+diff is empty falls back to the files under it as they stand. Under `/superdev:sweep`, review skips step 3.
+
+## How a reviewer reaches its verdict
+
+**The slice reviewer decides blind.** A reviewer that reads the implementer's account of the work first is more
+likely to agree with it, so the review settles its verdict before it opens that account (ADR 0114). The
+dispatch hands it the slice's specification, its acceptance criteria, the subject to review, and the path of
+the slice's progress log, and no text from any implementer's report.
+
+In the blind pass, the correctness lens checks that the slice does what the specification asked, meets every
+criterion, adds nothing extra, opens no injection vector, and leaks no secret. The verification lens re-runs
+the tests itself, reads the produced artifact against intent, and names an input the fixtures do not cover.
+The blind pass also reads the slice's lines in the run trace, which no agent wrote: a `pass-to-pass` outcome
+and a missing fail-to-pass run are Important findings (**Tests**).
+
+**The log can only make it stricter.** After the blind pass, the reviewer opens the progress log. Reading it
+can add a finding or raise a finding's severity, never withdraw or downgrade one. A deviation the log explains
+stays a finding, and a log that reports a green suite settles nothing the reviewer has not verified. What the
+reading adds goes into a separate `### After reading the progress log` section, and the verdict line comes
+last.
+
+**A re-review closes a finding from the diff.** It judges an earlier finding closed only from the diff and its
+own test run, never from a log line that says it is fixed. A defect the first review missed surfaces at the
+scope review, which reads the whole scope branch every time.
+
+**Dependency verification.** An implementer that adds a direct dependency to a package manifest records it in
+the progress log, with the URL of the official documentation or registry page it checked. A new dependency
+with no log line naming that exact package and a URL is a Critical finding. A lockfile-only change, a version
+change, and an addition outside a manifest are no new dependencies.
+
+The controller owns the progress log: it seeds it, passes its path to every agent of the slice, and appends
+each outcome. The order is enforced by prose alone, and superdev measures no prompt change against a baseline
+(ADR 0129), so nothing shows that the blind pass helps. When the permission classifier denies the reviewer's
+dispatch, the controller reviews the slice inline, which is not blind but keeps the dependency check and the
+one-way rule.
+
+**Severities.** Findings are sorted into Critical, Important, and Minor. A criterion the scope reviewer calls
+broken is a Critical finding, and the controller unticks it with a note before anything is fixed.
+
+## How findings get fixed
+
+### On the scope
+
+An attended review reports first, then asks once: fix every finding, fix only the Critical and Important
+findings, or fix none. Fix every finding includes the warranted cuts. When the findings include an unmet
+criterion, the same question offers to accept it as unmet with your reason. An unattended review fixes every
+finding without asking.
+
+Each cycle dispatches one implementer with the complete list. A finding that names failing behavior gets a RED
+test that reproduces it first, and a finding whose cause is not yet established runs the diagnosis loop first.
+A finding that names none, such as naming, takes no RED test and is verified by reading. Inside a cycle only the
+focused command runs, plus a fail-to-pass run where the cycle's commits change a test file and another file.
+
+Every fix dispatch asks the implementer to find each **sibling surface**: another place in its checkout that
+states the rule the fix changes, such as a reference, a glossary entry, a comment, or a test. It brings each
+into agreement and reports what it checked and changed. The `AGENTS.md` files and the knowledge base are
+reported unedited, because the doc pass owns them. The controller greps for the rule's key phrase in its old and
+new wording, and sends back a report that missed a hit.
+
+**The exit run.** When the verdict first comes back clean, the full suite runs once: the scope's one full-suite
+run, and the gate the stage advances on. A red result is a Critical finding again and opens a cycle that counts
+toward the cap.
+
+**The cap is three cycles.** A clean verdict ends the loop, and a finding still standing becomes a follow-up,
+never a fourth cycle, attended or unattended: every cap a runner can suspend by judging the rest cheap is no
+cap. At the cap, a remainder of only Minor findings advances the stage, and so does a remainder whose only
+Critical or Important findings are Missing RED, Pass-to-pass, or Missing fail-to-pass run, each named in the
+report. Any other remaining Critical or Important finding, broken criterion, or red suite stops the run with an
+unresolved defect (below). Its last message prints `Blocked:` with `/superdev:review <scope-slug>`, the command
+that resumes it.
+
+On a clean verdict, the controller ticks the criteria the fix reported met, clears any standing unresolved
+defect, writes the stage, and prints `/superdev:document`.
+
+### On each slice
+
+On the full tier, each `behavior` slice gets the same loop before it merges, with the same one-dispatch,
+complete-list, and RED-test rules and the same cap of three. The over-engineering pass runs beside the slice's
+first review. This loop never asks. At the cap, a remaining Critical or Important finding marks the slice
+`blocked`, unless it is only Missing RED, Pass-to-pass, or Missing fail-to-pass run.
+
+**A slice merges once only Minor findings remain.** Its Minors go to the run's Minor queue, so a slice does not
+wait on small fixes before the slices that depend on it can start. After the last slice merges, one sweep fixes
+every queued Minor and one review checks it, within 3 cycles. A Minor still open after that is named in the
+run's report. `/superdev:status` shows the queued Minors of a run that has not swept yet.
+
+**Small fix rounds continue where they left off.** A fix round that carries only Minor findings, in the sweep
+or in `/superdev:review`, continues the same fixer instead of starting a new one. In `/superdev:review` it also
+continues the same reviewer, which then reads only what that round changed.
+
+### On an ad-hoc review
+
+A few-line fix should not cost a whole scope. When every condition holds, an ad-hoc review asks one question:
+fix the Minors inline, or leave them.
+
+- The review runs attended, without `--chained` or `--unattended`.
+- No Critical or Important finding stands, and the focused run did not fail.
+- At least one Minor finding stands, a warranted cut included.
+- The subject ends at a commit. Uncommitted changes get no offer.
+- No `review-fix/` branch exists yet for the reviewed commit.
+
+A yes never touches your checkout. The review cuts a branch `review-fix/<short SHA>` from the reviewed commit
+into a fix worktree under the main working tree's `.superdev/review-fixes/`, runs the prepare command there, and
+dispatches one implementer to fix the whole list. One focused run covers the changed paths, and the review's own
+`final-reviewer` re-reviews only the fix's commits. That is the only cycle.
+
+The report names the branch, its commits, the test result, and what the re-review still lists, and how to bring
+it in: `git merge review-fix/<short SHA>`, or a cherry-pick. The review merges, pushes, and opens nothing. It
+removes a clean fix worktree, keeps a dirty one and names it, and keeps the branch. A Critical or Important
+finding on an ad-hoc review, before or after the fix, names `/superdev:plan`.
+
+## The models behind each dispatch
+
+superdev sets the model for every subagent it dispatches.
+
+- **Slice review**: `slice-reviewer` on `opus`.
+- **Over-engineering pass**: `simplicity-reviewer` on `sonnet`.
+- **Scope review**: `final-reviewer` on `opus`.
+- **Scope fix cycle and inline fix**: the implementer on `opus`, or on `haiku` when every finding is
+  mechanical, one whose fix changes no stated rule or behavior, such as a rename.
+- **Per-slice fix loop**: the implementer on `sonnet`, or on `haiku` for a mechanical fix list.
+
+## Where the rest goes
+
+The fix loop changes *how* the code meets the Definition of Done, never *what* it does.
+
+### Findings beyond the Definition of Done
+
+A finding whose remedy would add a capability the Definition of Done never named leaves the loop as a
+**deferred finding**, whatever its severity. It blocks nothing: a verdict whose only remaining findings are
+deferred counts as clean.
+
+A **guard-rail remedy** stays in the loop (ADR 0097, ADR 0153): a case in an existing test suite, a case or row
+for an existing drift check, or a prose fix that makes shipped text agree with a rule the repository already
+states. A remedy that builds a new scanner, hook, or script verb, or changes what a plugin user can observe, is
+still deferred. A criterion the reviewer derives that the Definition of Done lacks and the code already meets is
+fixed with the guard-rail remedy that proves it, and writes no new criterion.
+
+The review files a **triage record** for each deferred finding in your slice store the moment it defers: an
+issue carrying the `triage` label on Forgejo, Codeberg, GitHub, and Jira. The label name is configuration in
+`docs/agents/issue-tracker.md`. A triage record carries no feature label and no `ready` label, so
+`/superdev:implement` never selects it. It stays a note for a human until someone runs `/superdev:plan`, and its
+body carries that command, ready to copy. It names the finding, why no criterion covered it, the date, the
+feature label, the scope branch, and the scope anchor.
+
+The run's ledger also carries a `**Deferred:**` bullet with the record's reference, and `/superdev:submit-pr`
+copies it into the pull-request body under `## Deferred to a plan`. The triage record is the copy that outlives
+the run. Creating it is best-effort: a failed write is reported once, and the ledger bullet still stands.
+
+A later review in the same run may find a guard-rail remedy for a deferred finding after all. Once a fix cycle
+lands it and a re-review no longer lists the finding, the run removes the ledger bullet, closes the triage
+record with a comment naming the fixing commit, and rebuilds the pull request's `## Deferred to a plan` section
+when the pull request is already open. You can resolve a bullet yourself: pipe its exact text, as
+`scope.js get deferred` prints it, to `scope.js deferred resolve -`.
+
+### Defects the scope did not cause
+
+An **observation** is a real defect a run meets that no slice covers and that the scope did not cause, such as
+a flaky test in untouched code. Gating a merge on a defect the scope never touched would be wrong, so no review
+takes it. The controller writes a triage record the moment it meets one, never at a handoff, so a run that
+blocks or is abandoned has already recorded it. The record is the only artifact, it carries no severity and
+holds no stage, and capture reads before it writes, so one defect met many times is one record. A failing test
+in the suite run is no observation: it is a Critical finding and joins the fix list.
+
+### Defects left standing
+
+A run records two kinds of trouble. `**Degraded:**` says how much of the chain actually ran: a denied dispatch,
+or a pass that could not reach what it needed. `**Unresolved:**` says whether the branch is sound: a defect the
+run found in your code and left standing.
+
+A command writes an unresolved entry where the run gives up, never where the defect first appears: the fix loop
+reaches its cap with a blocking finding, you decline a fix the review offered, or an unattended run blocks at
+the cap. A defect found and then fixed leaves no trace. `/superdev:status` shows the entry as an `unresolved:`
+line.
+
+```markdown
+**Stage:** reviewed
+**Unresolved:**
+- scope suite red at the 3-strike cap — two fixture assertions in the payment path (2026-08-14)
+```
+
+`/superdev:submit-pr` names every standing entry. Attended, it asks once whether to open the pull request with it
+standing; unattended, it refuses. `/superdev:ship` asks the same once before it merges. The pull-request body
+carries the entries under their own heading, apart from `## Degraded passes`.
+
+A run that comes back, fixes the defect, and gets a clean verdict with a green suite clears every entry at once,
+because that run re-verifies the whole scope. A blocked slice is no unresolved defect: its `blocked` status in the
+ledger's slice table is its record.
+
+### Drift no review reaches
+
+Some drift reaches no review: a fact restated in prose goes stale when its source changes, and a claim about the
+Claude Code platform has no source in the repository. The documentation convention states a fact once, in its
+owning place, and other documents link there. `/superdev:document audit` reads the whole doc tree cold, and
+`doc-reader` verifies a load-bearing platform claim against official sources, tagging one it cannot verify
+`unverified:`. In the superdev repository itself, the maintainer-only `drift-check` runs under
+`node scripts/run-tests.js`: it checks mechanical facts, such as a link that resolves or an ADR number that is
+unique, and fails on forbidden forms in shipped prose, never on how a clause is worded (ADR 0153).
