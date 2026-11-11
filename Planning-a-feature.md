@@ -1,0 +1,211 @@
+`/superdev:plan` turns an intent into a Definition of Done and a set of vertical slices in your slice store.
+**Guide: Plan a feature** walks through a run. This page explains what the interview does along the way: how
+it asks, the criteria every plan carries, the reviewer's own criteria, the design sketch and the epic's
+visuals, the records a plan reads and writes, the invariant register, and how a repair is planned.
+
+## How the interview asks
+
+**Every option is vetted.** When `/superdev:brainstorm` or `/superdev:plan` asks you to choose, every option
+has already been checked. A claim about your repository is checked in the repository, and a claim about a
+library or service against its official documentation. An option that fails a check is dropped, and a claim
+that cannot be checked is labeled as an assumption. A short paragraph before each question shows that
+evidence. A question offers at most two options, one marked as recommended. When only one survives, the agent
+states it with its reason and does not ask, and you can object in any later turn. Questions with a fixed set
+of choices keep it, such as the release question or a setup decision.
+
+**Commitments become invariants.** A discovery conversation settles commitments, the sentences that explain
+why the design is the shape it is. Brainstorm records each in its intent's `## Load-bearing commitments`
+section, as a principle paired with the rule it implies. Plan sorts each commitment, its own included, by
+what it constrains:
+
+| The commitment | Where it goes |
+|---|---|
+| A rule about how the work is done | Named out loud as out of scope. |
+| A rule about the system that constrains a later decision, cheaply testable | An invariant register entry, its `Check:` naming the proof. |
+| The same, where nothing cheaply tests it | An invariant register entry with `Check: none` and the reason. |
+| A commitment that constrains no later decision | Named out loud as a mood; nothing is written. |
+
+The sort turns on what a commitment constrains, not on whether it is testable: "this tool serves agents, not
+humans" binds a hundred decisions and is no single testable rule. Plan deletes a seeded intent only when every
+rejected direction and every commitment it carried has a durable home or a reason said out loud.
+
+**Rejected directions get a home.** A rejected approach lands in the relevant ADR's `Considered options`. A
+rejected scope becomes an epic `## Non-goals` entry, or an exclusion in the lone slice's `spec` on a
+single-slice plan.
+
+## The criteria every plan carries
+
+### Reachable
+
+A feature can pass every gate and still be dead code: a service written and unit-tested that the composition
+root never registers. So every plan answers how a user reaches the feature, in a criterion led by
+`Reachable:`. It names the entrance as an interface, never a file or a test:
+
+```
+- [ ] Reachable: POST /orders (OrderApi) returns 201 and persists the order
+- [ ] Reachable: none — published SDK, consumers are external
+```
+
+`Reachable: none` is a real answer and carries its reason. Only a behavior-preserving refactor answers
+`none — entrance unchanged`. A prose feature names the surface that reaches the running system, such as a skill
+step that runs or a reference another surface reads. Where the entrance is not reachable yet, making it reachable
+becomes a slice. The criterion covers an orphan inside one process. For a plan without it, the scope review's
+**orphan production symbol** check is the backstop.
+
+### Release risk
+
+A diff does not show who consumes a changed surface or how a release is undone, so every plan answers four
+release-risk categories in criteria led by `Release risk:`:
+
+- **Rollback path**: what undoing the release requires, and that it restores the previous behavior.
+- **Deploy-window data compatibility**: the previous release keeps working against changed persisted data
+  while the deploy runs.
+- **Consumer compatibility**: existing consumers of a changed name, format, or behavior keep working, or the
+  break and their migration are named. This applies under every deploy posture.
+- **Production visibility**: a failure on a new production path reaches the operator through a named signal.
+
+Rollback, data compatibility, and production visibility apply only to a **deploying feature**, one whose deploy
+answer lists a recorded deploy target. Every other feature answers them `none` with the reason, in one line:
+
+```
+- [ ] Release risk: none — rollback, deploy-window data compatibility, production visibility: nothing deploys (posture `none`)
+```
+
+Plan answers each category from the code where it can, and asks only what the code cannot show. A
+`Release risk:` criterion only a deployed system can show stays unticked until `/superdev:verify-ship` observes
+it. Record a deploy posture with `/superdev:setup`; without one, plan asks once whether the feature reaches a
+running production system.
+
+## The reviewer's own criteria
+
+A reviewer who checks the work against the Definition of Done can only find what that list already thought of.
+So `final-reviewer` writes its own acceptance criteria from the feature's intent before anyone compares them,
+at two points (ADR 0099, ADR 0158, ADR 0020).
+
+**At plan time**, once the interview has settled the problem, the solution shape, and the files the solution
+changes, plan dispatches `final-reviewer` in derive mode in the background, with no Definition of Done
+(INV-0158). The reviewer writes the criteria the feature ought to have, failure and boundary cases included,
+and names the failure-mode classes of the changed code, such as every way a path can be spelled. Once the
+Definition of Done is final, plan settles each item: covered, folded into an existing criterion, a new
+criterion, or a named non-goal. It shows the settlement as one proposal and waits for your confirmation before
+it decomposes. A dispatch that ends without a result falls back to plan deriving inline.
+
+**At review time**, the scope review hands `final-reviewer` the anchor's title and the path to `dod.md`. It
+states its own criteria first, then opens the Definition of Done. A criterion the code already meets but the
+Definition of Done lacks is a Minor plan-coverage gap, fixed with the test that proves it. A derived criterion
+the code fails becomes a deferred finding with a triage record (**Review**).
+
+**The ceiling note** is one advisory observation, written only when the review found nothing Critical or
+Important: one satisfied criterion, quoted, met only shallowly, with a concrete consequence. It never blocks.
+
+## Seeing the design
+
+**The design sketch.** Before decomposition, plan offers a throwaway HTML page, `.superdev/design/<slug>.html`,
+that shows the design before any slice exists (ADR 0036). It holds one card per component the plan adds,
+changes, or deletes: its kind in the implementation language's word, its name in `CONTEXT.md`'s vocabulary,
+`now` and `after` for a changed one, its outgoing interactions, and the domain shapes it introduces. You open it
+in a browser, correct it, and decomposition starts only on the design you approved. The page is plain HTML with
+inline style, works offline, and never enters the epic, the pull request, or the knowledge base.
+
+**The epic's visuals** serve the person reviewing the plan. Above the lite tier, a `## Slice graph` section draws
+the `depends-on` graph as a mermaid flowchart when the graph is not a single chain, and a `## Touch map` section
+lists the files parallel slices both edit. Plan states its verdict on both in one line, and a word from you
+overrides it. GitHub and Forgejo render the mermaid in the issue body. Both sections are advisory:
+`/superdev:implement` never reads them.
+
+**An ADR diagram.** An ADR that decides how three or more components relate carries a mermaid diagram beside its
+prose.
+
+## Records a plan reads and writes
+
+### Intent records
+
+A ready intent from `/superdev:brainstorm`, `/superdev:sweep`, or `/superdev:review-tests` lives in your slice
+store as an **intent record**: an unassigned issue carrying the `intent` label alone, so it survives a fresh
+clone and a colleague can plan from it. The handoff writes the whole intent as the record's body and deletes the
+local file. A ready intent stays a local file under `.superdev/brainstorm/` only when the record cannot be
+written whole, and the report says so.
+
+Plan offers every open intent record and every local ready intent, and never picks one for you. When the scope
+is filed, it asks whether the intent is fully planned: yes closes the record with a comment linking the scope
+anchor, no keeps it open with a comment naming what this scope planned. The scope anchor carries an
+`**Intent:**` line naming the record. `/superdev:status` shows each open record in an `intent` row.
+
+### Open triage records join the plan
+
+superdev files a triage record for every real defect a run meets and does not fix. Plan's prior-art audit reads
+the open records and offers each one that matches the intent. Each record you absorb is cited by a criterion,
+and the anchor lists them on an `**Absorbs:**` line. While the scope is open, `/superdev:status` shows the record
+as `absorbed`, and no other plan offers it. `/superdev:wrap-up` closes each absorbed record whose criterion was
+met. Before any command creates a triage record, it reads the open ones: a record that plainly states the same
+defect gets a comment, not a twin.
+
+### The slice assignee
+
+Every issue a run creates carries an assignee, because sprint boards and "assigned to me" filters key on it. The
+assignee lives in the operator file `.superdev/info.json`, under `issue-tracker`:
+
+```json
+{
+  "issue-tracker": { "assignee": "<identifier>", "displayName": "<the account's name>" }
+}
+```
+
+The identifier is store-native: a login on Forgejo or GitHub, an `accountId` on Jira. `.superdev/` is git-ignored,
+so one maintainer's identifier never reaches a shared repository. `/superdev:setup` proposes your own identity
+and records the account's display name for a person reading the file. Without the key, plan assigns the
+identity its store login resolves to, and `"assignee": "none"` creates every issue unassigned. The assignee goes
+into the create call itself. A store that rejects the assignment gets one retry without it, and a store that
+silently drops it is reported once: every issue is still created. A triage record is always created unassigned.
+
+## The invariant register
+
+The invariant register is the one place a repository states the rules its system may never break, in
+`docs/invariants.md`. The file exists only once the first invariant does. A slice built in an isolated worktree
+sees nothing else, so without the register a change can break a standing rule while the suite stays green.
+
+```
+### INV-0001
+
+Class: architecture
+Concepts: Order, OrderLine
+Statement: An order total equals the sum of its lines.
+Breaks: silently
+Check: tests/order-total.test.ts
+Paths: src/domain/order/**
+```
+
+`Class`, `Concepts`, `Statement`, and `Breaks` are mandatory. `Concepts` draws on `CONTEXT.md` and survives a
+rename, which is why the register keys on it. `Symbols` and `Paths` are optional precision. `Check` is required
+for `Breaks: silently`: a test, or `none` with the reason.
+
+Plan reads the register while grounding, adds a criterion stating the behavior an entry protects, and writes
+the entry's id into the slice that touches it, so an isolated implementer still sees the rule. `final-reviewer`
+reads the register itself and reports a broken invariant at the severity it warrants. `/superdev:document`
+reports an entry whose `Paths` or `Symbols` match nothing.
+
+**Numbers stay unique.** Every ADR and invariant takes the next free number, and two parallel scopes can take
+the same one without a git conflict. So the base step at implement start, and ship before its last base merge,
+compare the numbers themselves, against the base and every other live run. At implement, a colliding number
+moves to the next free one, every citation on the scope branch follows, and the report names each renumber. At
+ship, a collision stops the merge and names the number to take.
+
+## The scope branch goes to the remote
+
+Plan cuts the scope branch, commits the glossary terms, ADRs, and invariants the interview captured, and pushes
+the branch at the end of every run, before it asks whether to release the feature. A feature planned on one
+machine can then be implemented on another: `/superdev:implement <feature-label>` adopts the run state from the
+anchor and fetches the branch. `scope.js push` pushes plainly when the remote holds no such branch or lags it,
+overwrites a remote copy the base already holds through a lease on its exact tip, and refuses any other remote
+copy, listing its commits. A push that fails leaves the branch local, and plan prints the
+`git push -u <remote> <branch>` command to run by hand.
+
+## Repairing a failed verification
+
+A criterion `/superdev:verify-ship` observes false keeps a `not met:` note, the scope stays `shipped`, and
+`/superdev:wrap-up` refuses to close it. Verify-ship names `/superdev:plan` and its repair choice; run
+`/superdev:verify-ship` again instead when the failure was transient. Pick **repair** in `/superdev:plan`: the list
+shows every shipped scope with a criterion observed false. The repair is an ordinary `fix` feature with its own
+anchor, label (`fix/<scope>-repair` by default), branch, and Definition of Done, linked back by a
+`**Repairs:** #<original anchor>` line. It changes nothing on the original. Once the repair is wrapped up, run
+`/superdev:verify-ship` on the original, which ticks the criterion that now holds.
