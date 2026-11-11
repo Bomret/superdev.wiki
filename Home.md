@@ -24,6 +24,8 @@ One page per thing you do with superdev.
 
 ## Topics
 
+- [Definition of Done and verification](https://github.com/Bomret/superdev/wiki/Definition-of-Done-and-verification): how criteria get ticked, what verification may touch, and which criteria the doc pass settles.
+
 One page per subject you look up: what superdev does there, where you meet it, and how to configure it.
 
 ## Concepts
