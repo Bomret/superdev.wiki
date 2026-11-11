@@ -27,6 +27,7 @@ One page per thing you do with superdev.
 - [Definition of Done and verification](https://github.com/Bomret/superdev/wiki/Definition-of-Done-and-verification): how criteria get ticked, what verification may touch, and which criteria the doc pass settles.
 - [Documentation and knowledge base](https://github.com/Bomret/superdev/wiki/Documentation-and-knowledge-base): how the doc pass keeps docs and the knowledge base true, the writing standard, and topic pages.
 - [Planning a feature](https://github.com/Bomret/superdev/wiki/Planning-a-feature): what the plan interview pins down, the criteria every plan carries, and the records a plan reads and writes.
+- [Review](https://github.com/Bomret/superdev/wiki/Review): how slices and scopes are reviewed, how findings are fixed, and where the findings a run does not fix go.
 
 One page per subject you look up: what superdev does there, where you meet it, and how to configure it.
 
