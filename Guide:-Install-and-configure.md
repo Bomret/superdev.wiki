@@ -1,6 +1,6 @@
 superdev installs as a Claude Code plugin and reads its configuration from one small document per concern under `docs/agents/`. This page covers the install, the `/superdev:setup` interview, the per-operator file setup writes outside the repository, re-running setup, and the upgrade path.
 
-Every document this page names is one `/superdev:setup` writes. You can edit each one by hand later. **Concepts** defines the terms, and **How it works: Command chain** describes which command reads which document during a run.
+Every document this page names is one `/superdev:setup` writes. You can edit each one by hand later. **Concepts** defines the terms, and **The command chain** describes which command reads which document during a run.
 
 ## Install
 
@@ -21,7 +21,7 @@ Claude Code provides `node` for the hooks. The chosen backends need their own CL
 
 - **Slice store.** Where slices and plans live: GitHub Issues, Forgejo or Codeberg Issues, Jira, or another tracker you describe in prose. GitHub and Jira ask for the name of the token environment variable, never the secret. Forgejo asks for no token and checks for a `tea` login whose URL matches the host. Jira and other trackers also map their status workflow onto superdev's lifecycle. Every issue backend records how a ticket is released and who owns the created issues (the assignee, below). Written to `docs/agents/issue-tracker.md`.
 - **Code host.** Where the scope branch is pushed and the pull request opens: GitHub (`gh`), Forgejo (`tea` plus `jq`), or other. Setup confirms the default pull request posture (`draft`, `ready`, or `push-only`) and the base branch. Written to `docs/agents/code-management.md`.
-- **Documentation.** The in-repo convention, by default an `AGENTS.md` hierarchy, and the writing standard the doc agents apply: `controlled`, a path to your own style guide, or `none`. Setup also offers the markdown directories the default tree does not reach as an `## Audit set`. Written to `docs/agents/documentation.md`. **How it works: Writing standard** covers the standard.
+- **Documentation.** The in-repo convention, by default an `AGENTS.md` hierarchy, and the writing standard the doc agents apply: `controlled`, a path to your own style guide, or `none`. Setup also offers the markdown directories the default tree does not reach as an `## Audit set`. Written to `docs/agents/documentation.md`. **Documentation and knowledge base** covers the standard.
 - **Knowledge base.** Optional: Confluence or another remote wiki, local markdown under `docs/kb/`, or none. A knowledge base gets its audiences, its language, and an agreed outline. A remote backend also gets a backend command contract (`find`, `read`, `create`, `update`, `delete`), and setup probes the `find` template before it writes the section. Written to `docs/agents/knowledge-base.md`. **Guide: Publish to the knowledge base** covers publishing.
 - **Verification.** The full test command, the focused one, and an optional timing command. Written to `docs/agents/verification.md`. **Guide: Scope the test runs** covers the whole decision.
 - **Toolchain.** Detected rather than asked. The next section describes the scan. Written to `docs/agents/toolchain.md`.
