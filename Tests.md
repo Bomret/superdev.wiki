@@ -1,0 +1,162 @@
+superdev writes tests on your behalf, one slice at a time, and runs your suite at fixed points of a scope run.
+This page covers when a run runs your tests, how superdev checks that a new test could fail, what keeps the
+suite cheap, and how to configure all of it. **Guide: Scope the test runs** covers configuring the full and
+focused commands step by step.
+
+## When a run runs your tests
+
+A run tests each slice where the slice is built and reviewed, and tests the integrated scope once, as a
+whole, in the review.
+
+- **Each slice.** The implementer runs the slice's tests as it builds the slice, through the focused command
+  over the slice's changed files. On a plan of more than three slices, the slice reviewer runs them again on
+  its own. On a plan of three slices or fewer, the run builds each slice inline and runs its tests before it
+  commits the slice. No slice runs the full suite.
+- **The scope review.** `/superdev:review` runs the focused command at entry, and the full command once at
+  exit, over the integrated scope branch. That exit run is the scope's one full-suite run. It catches two
+  slices that each pass alone and break together, and a red result starts the review's fix loop.
+- **A base merge.** `/superdev:implement` brings your base branch into the scope branch before its first
+  slice and runs no suite: the review's exit run verifies that merge. `/superdev:ship` runs the full command,
+  or a configured whole-repo command in its place, once after a base merge that the recorded green result
+  does not already cover, and a red result merges nothing.
+
+A slice that meets a failing test it did not cause names it and fixes nothing. The review's fix loop repairs
+it. A merge or pull you make yourself, outside a superdev run, runs no test command.
+
+### After the review
+
+`/superdev:review` records its full-suite result with the commit it ran on, and `/superdev:ship` merges only a
+tip that carries a green result. The documentation step commits after the review, so the tip moves past the
+recorded commit. Documentation is not part of what your project ships, so superdev runs no test after the
+review to cover those commits: `/superdev:document` runs no test command.
+
+A green result recorded on an earlier commit also covers the current tip when all of these hold:
+
+- The earlier commit is an ancestor of the tip.
+- Every file changed since ends in `.md`, counting deleted files and both names of a renamed one. `.MD`,
+  `.mdx`, and `.markdown` do not qualify.
+- No changed file is a test path, per `## Test paths` in `docs/agents/verification.md` at the tip.
+- `docs/agents/verification.md` itself did not change.
+- No test run recorded at the tip failed, and the latest one, if any, does not read `unknown`.
+
+`/superdev:ship`, `/superdev:submit-pr`, and `/superdev:review` ask `scope.js suite reusable` whether the tip
+carries a green result. A doc pass that touches anything else, such as a code comment or a test fixture, gets
+no carry. In a repository that declares a complete selector, ship then runs the focused command over every
+path changed since the green record. Without the declaration, ship refuses and points you to
+`/superdev:review <scope>`.
+
+## Whether a new test can fail
+
+A passing test proves little when the test could not have failed. A test-first slice shows a failing run
+before the implementation that makes it pass, and the run trace records that order, but the trace accepts a
+failing run for any reason. It never runs the new tests against the code as it stood before the change. The
+**fail-to-pass run** closes that gap with a measurement.
+
+### The run and its outcomes
+
+`scope.js fail-to-pass <base>..<tip>` runs the tests the change's paths select twice, in a throwaway
+worktree detached at `<tip>`:
+
+1. The first run uses the changed code. The tests must pass.
+2. The verb clears everything the first run left, and puts every changed file outside the test files back as
+   it stood at `<base>`.
+3. The second run uses the same command. The tests must fail.
+
+The outcome comes from both runs:
+
+- **`fail-to-pass`.** The tests passed with the change and failed without it. They discriminate.
+- **`pass-to-pass`.** The tests passed both times. They do not exercise what the change did.
+- **`unknown`.** The run could not judge: the tests did not pass against the changed code, a run outlasted
+  its bound or ended by a signal, a test command could not start (`start-failed:<code>` in the reason), or
+  the prepare command failed (`prepare=` in the reason). The second run's bound is ten times the first run's
+  duration or 10 seconds, whichever is larger, because code that lacks the feature can hang.
+
+The verb reads exit statuses only, removes its worktree when it ends, and never touches your working tree.
+Inside a run it appends one `fail-to-pass` line to the run trace. That line counts as no test run.
+
+### The findings it raises
+
+The controller runs the verb wherever a change that touches both a test file and another file is complete:
+on the full tier before `slice-reviewer` reads a `behavior` slice and after each of its fix cycles, on the
+lite tier before a `behavior` slice is recorded as merged, and after each fix cycle in `/superdev:review`. A
+change that touches only test files, or whose test-file changes are all deletions, has nothing to judge: the
+verb refuses the range, and no finding follows.
+
+The reviewer that reads the trace next applies two Important findings:
+
+- **Pass-to-pass.** The latest outcome reads `pass-to-pass`. Strengthening the test closes it once a
+  `fail-to-pass` outcome over the change's whole range is recorded.
+- **Missing fail-to-pass run.** The change touches a test file and another file, and the trace holds no
+  outcome over its range. The controller answers it by running the verb itself.
+
+Both take the 3-cycle fix cap. At the cap, a remainder of only these findings proceeds, and the final report
+names each one. Beside a Critical or Important finding of another kind, they block.
+
+**Unclosable findings.** Some Pass-to-pass findings no fix can close, and the reviewer marks them
+unclosable, with the case and its reason, in exactly three cases: (a) the change's behavior lies wholly in
+test files; (b) a test pins existing behavior on purpose; (c) the change's edits outside the test files only
+restructure or remove code, as a refactor does. An unclosable finding stays Important but enters no fix list,
+and the slice or scope proceeds with it at once. The reviewer judges the mark again at every review, and an
+implementer's claim of a case is input the reviewer checks, never a verdict it adopts.
+
+An `unknown` outcome draws no finding and starts no fix cycle. The first `unknown` of a scope run that the
+scope itself did not cause becomes an observation: a triage record naming the gap.
+
+### What it cannot see
+
+- A test of a symbol the change introduces fails before the change in every language, so it reads
+  `fail-to-pass` whether or not its assertions discriminate. The review checklist's **Tautological test**
+  entry covers that case by reading.
+- The grain is the whole change. A weak test beside a discriminating one reads `fail-to-pass`.
+- A test inside a production file is no test-path file, so the run never sees it.
+- With no test command configured, the verb runs nothing.
+
+## What keeps the suite cheap
+
+Each slice is judged on its own, so nothing in the loop asks what the suite costs as a whole. In a repository
+where superdev has built many features, that shows as a slow suite: tests that re-prove a case an earlier
+slice covered, and tests that start a containerized database to check what an in-memory fake would check as
+well.
+
+**The implementer looks first.** Before its first failing test for a slice, the implementer looks at the tests
+that already exercise the interface, and reports what it found: you cannot replace a test you never looked
+for. It takes the cheapest fixture that proves the behavior. A heavy fixture, such as a container, a real
+database, or a live network, is for the case where that integration *is* the behavior under test. Both rules
+hold on either tier.
+
+**Review looks for two smells.** The review checklist carries **Redundant test coverage**, a new test
+re-proving a case an existing test covers, with the covering test named, and **Overweight fixture**, a test
+standing up a heavier fixture than its behavior needs, with the lighter form named. A plan of more than three
+slices applies the lens per slice and again at the scope review. A plan of three or fewer applies it once, at
+the scope review.
+
+**The test audit covers the suite you already have.** The two smells stop new bloat. For a suite that is
+already slow or thin, run the test audit:
+
+```
+/superdev:review-tests
+```
+
+It sweeps the whole test tree for tests that cost more than they prove, measured through the repository's
+optional timing command, and reads the source for untested symbols and missing cases. It is read-only: it
+ranks the findings, and hands the ones you keep to `/superdev:plan` as an intent record. **Guide: Audit tests**
+walks through a run. superdev enforces no runtime budget and deletes no test itself.
+
+## How to configure it
+
+Everything a run's tests read comes from `docs/agents/verification.md` and the operator file
+`.superdev/info.json`.
+
+- **Prepare command.** Before its first test run, every worktree a run creates or reuses runs the
+  repository's **prepare command**, when `docs/agents/verification.md` names one, such as a dependency
+  install.
+- **Test command and test paths.** The fail-to-pass verb reads `docs/agents/verification.md` at `<tip>`: the
+  test command, the `## Test paths` list that classifies a file as a test, and the prepare command. It runs
+  the focused command over the changed paths where that command carries `{paths}`, and the full command
+  otherwise.
+- **Fail-to-pass bounds.** Two keys of `.superdev/info.json` change the verb's bounds:
+  `verification.failToPassFloorMs` (the 10-second floor) and `verification.failToPassControlMs` (the first
+  run's bound, 300000 ms by default).
+- **Markdown your suite reads.** A Markdown file your suite reads or executes, such as a README run as a
+  doctest, is covered only when it matches `## Test paths`. A change to one after the review carries with no
+  run.
