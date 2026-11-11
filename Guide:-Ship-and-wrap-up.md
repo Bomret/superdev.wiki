@@ -4,10 +4,10 @@ scope anchor. Four commands take it there. `/superdev:submit-pr` opens the pull 
 automated chain. `/superdev:ship` merges the pull request. `/superdev:verify-ship` settles the criteria
 that only a deployed system can show. `/superdev:wrap-up` closes the anchor and takes the run down.
 
-Only `/superdev:submit-pr` accepts `--unattended`, and `/superdev:ship` refuses it. Each of the other three
+Of the four tail commands, only `/superdev:submit-pr` accepts `--unattended`, and `/superdev:ship` refuses it. Each of the other three
 starts only when you typed the command, asked for it, or agreed to an offer. `/superdev:wrap-up` also starts
 when `/superdev:verify-ship` settles every criterion. No unattended run performs any
-of the three. **How it works: Each command offers the next one** covers the offer.
+of the three. **The command chain** covers the offer.
 **Guide: Deploy after the merge** covers what `/superdev:ship` does after the merge.
 
 ## The stages
@@ -31,7 +31,7 @@ It gates on the stage first. A stage of `documented` proceeds silently. An earli
 `documented-unreviewed`, names the command that has not run and asks once whether to submit anyway. A
 scope already at `submitted` prints its existing pull request and opens no second one. A standing
 unresolved defect gets the same ask-once treatment. With `--unattended`, a missing step or a standing
-defect is a refusal. **How it works: Unresolved defects** covers what such a defect is.
+defect is a refusal. **Review** covers what such a defect is.
 
 When `docs/agents/verification.md` configures a whole-repo command, submit-pr runs it once over the
 scope branch's tip, or reuses a green record the tip still earns. A red result opens no pull request:
@@ -59,7 +59,7 @@ merge. It refuses, naming the reason, when one of these holds:
   hand without merging.
 - The scope branch's tip carries no green full-suite result to reuse. A green result survives the
   documentation step's Markdown-only commits when the focused run at the tip passed
-  (**How it works: Suite reuse across doc commits**). In a repository that declares a complete selector
+  (**Tests**). In a repository that declares a complete selector
   (**Guide: scope the test runs**), ship first runs the focused command over every path changed since the
   green record, with no extra question. A pass merges with no full run, and ship's report states it. A fail
   records the suite red at the tip and points you to `/superdev:review <scope>`. With a whole-repo command
@@ -87,22 +87,20 @@ while a criterion is left to verify, and `/superdev:wrap-up <scope>` when nothin
 
 ### Continue from ship
 
-When the merge landed and every listed deploy target is recorded `deployed`, ship asks once whether to start
-that next command now. The same rule decides whether a run gets the question: a run that needs a repair, a
-re-verification, a deploy you have not confirmed, or a hand-sync of the anchor's criterion text gets none, and
-neither does a refused ship or one that stopped at a failed or declined deploy. Ship prints the command
-instead.
+Ship offers the next command its `### Next` block prints at every route and every refusal that block allows,
+as every chain command does: `/superdev:verify-ship` while a criterion is left to verify, `/superdev:wrap-up`
+when none is, `/superdev:plan` when a criterion needs a repair, and the command a refusal names. No skill adds an
+offer condition of its own (ADR 0223). A block that carries a `Blocked:` line, or a `First:` line naming a step
+only you can take, such as a deploy you have not confirmed, makes no offer.
 
-- **Start** runs the skill exactly as if you had typed it. Each refusal and each question the skill has still
-  reaches you, because a started skill bypasses no gate.
-- **Any other answer** prints the command and starts nothing.
+- **In the Claude desktop app**, the offer is a New task card. **Start** runs the command in a new session with a
+  fresh context, and **Do it here** runs it in this conversation.
+- **In the terminal**, ship asks one question. **Stop** prints the command, and **Start** runs it now.
 
-Ship prints nothing after the command it started returns. A started verify-ship starts wrap-up itself once
-every criterion is settled (**Settle the open criteria** below). A start that is refused, fails, or finds no
-such skill prints the command in the `### Next` block and stops. The message that asks the question names the
-staged knowledge-base pages, when any wait. The `### Next` block then carries `/superdev:publish-kb <scope>` on
-its `Or:` line, as an alternative that the question does not offer. Only the last message of the chain ends on
-the block.
+A started command runs exactly as if you had typed it: each refusal and each question it has still reaches you.
+A started verify-ship starts wrap-up itself once every criterion is settled (**Settle the open criteria**
+below). When staged knowledge-base pages wait, the message names them, and the `### Next` block carries
+`/superdev:publish-kb <scope>` on its `Or:` line, as an alternative the offer does not start.
 
 ## Settle the open criteria
 
