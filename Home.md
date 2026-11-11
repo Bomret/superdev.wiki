@@ -65,6 +65,7 @@ configure it.
 - [How it works: operator configuration](https://github.com/Bomret/superdev/wiki/How-it-works:-operator-configuration): the settings you keep in `.superdev/info.json`, and why superdev reads no environment variable
 - [How it works: A working run stays live](https://github.com/Bomret/superdev/wiki/How-it-works:-A-working-run-stays-live): how a long run keeps its run lock fresh, so no second session takes its scope checkout
 - [How it works: What the guards check](https://github.com/Bomret/superdev/wiki/How-it-works:-What-the-guards-check): what merge-guard and tree-guard deny, and how superdev detects an outside edit of a run's ledger
+- [How it works: Ad-hoc review fixes Minors inline](https://github.com/Bomret/superdev/wiki/How-it-works:-Ad-hoc-review-fixes-Minors-inline): an ad-hoc review fixes its Minor findings on a fresh branch after one yes.
 
 ## Concepts
 
