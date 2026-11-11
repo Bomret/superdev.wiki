@@ -33,8 +33,8 @@ and printing a ready-to-run command to open the PR yourself.
 Durable technical docs live as a hierarchy of `AGENTS.md` files: a root file with project-wide rules
 and a child file per subtree that has its own durable boundary. `/superdev:plan` also records
 architecture decisions, a glossary, and path-scoped rules alongside this hierarchy.
-`/superdev:document` reconciles the whole hierarchy with the code as the third step of the implement
-chain (see below), and can also run in an **audit** mode on demand, or **bootstrap** a hierarchy from
+`/superdev:document` reconciles the whole hierarchy with the code as the third step of the chain that
+`/superdev:implement` starts, described on the `The command chain` page, and can also run in an **audit** mode on demand, or **bootstrap** a hierarchy from
 scratch in a repo that has none yet.
 
 A single-source rule underpins the whole hierarchy: state a fact once, in the place that owns it, and
@@ -46,13 +46,13 @@ model-selection guard coverage. None checks how a clause is worded.
 
 A repo also names a **writing standard**, the prose style `doc-writer` applies and `doc-reader`
 verifies. See
-**How it works: Writing standard**.
+**Documentation and knowledge base**.
 
 Both doc agents also apply a **content-type lens**: does a document tell the reader why a thing exists
 and when to reach for it, not only what it's called (interface), what to look up (reference), or how to
 perform it (procedural)? Unlike the writing standard, this lens is never configurable and never `none`,
 because content coverage is a completeness property, not a style one. See
-**How it works: Content-type lens**.
+**Documentation and knowledge base**.
 
 ## Knowledge base
 
