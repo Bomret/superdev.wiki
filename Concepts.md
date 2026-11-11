@@ -56,34 +56,44 @@ because content coverage is a completeness property, not a style one. See
 
 ## Knowledge base
 
-A knowledge base is a separate record for readers. It holds guides, mechanism pages, and concepts. It stays distinct from the `AGENTS.md` files, which serve agents working in the
-repository. A repository can configure none.
+A knowledge base is a separate record for readers. It holds guides, topic pages, and concepts. It stays
+distinct from the `AGENTS.md` files, which serve agents working in the repository. A repository can
+configure none.
 
 Two kinds of backend exist. A local backend keeps every page as a file under `docs/kb/`. Its pages ride
 the same branch as the code, so the doc pass edits them directly and stages nothing. A remote backend
-holds pages outside the repository. A wiki and Confluence are two examples. `/superdev:plan` and
-`/superdev:document` never call a remote backend. Only `/superdev:publish-kb` does, and only once a
-human decides the feature has reached its readers.
-
-`/superdev:plan` and `/superdev:document` write each remote page as a staged file under
-`.superdev/kb-pending/<scope>/` instead of sending it. A staged file carries a `title` and one of three
-actions. `upsert` creates or replaces a page one scope owns from start to finish. `delete` removes a
-page, and finds nothing to do when the page is already gone. `patch` replaces or adds one section of a
-page many scopes share.
-
-Some pages collect one section from every scope that touches a topic, instead of belonging to one
-scope. An index page and this `Concepts` page both work this way. The outline in
-`docs/agents/knowledge-base.md` marks such a page `(aggregate)` and names the heading level its
-sections take. A scope that touches an aggregate page always stages a `patch`. It never stages an
-`upsert`. The section it did not write stays on the page.
-
-`/superdev:publish-kb` merges a `patch` with a deterministic script, `scripts/kb-patch.js`. It finds the
-live section by its heading and replaces it, or appends the new section when the heading is absent yet.
-The script leaves the rest of the page untouched.
+holds pages outside the repository. A wiki and Confluence are two examples. Only `/superdev:publish-kb`
+calls a remote backend, and only once a human decides the feature has reached its readers.
 
 `/superdev:setup` records the backend, its audiences, its language, and an agreed outline in
-`docs/agents/knowledge-base.md`. `/superdev:plan` and `/superdev:document` fill and extend that outline
-instead of inventing their own.
+`docs/agents/knowledge-base.md`. Every outline entry names one page by its exact title, and that page
+holds one subject a reader looks up: a **topic page**. The outline names no page per feature, and an
+entry holding a placeholder, such as `How it works: <mechanism>`, names no page at all.
+
+The doc pass writes the knowledge base. `/superdev:document` runs it, and on the `lite` tier
+`/superdev:implement` runs it inline first. `/superdev:plan` writes no page. The pass puts each passage a
+change calls for on the topic page whose subject it belongs to, and works it into that page's own
+structure. Every scope that touches a subject extends the same topic page and keeps every still-true
+passage other scopes wrote on it. When no topic fits, the pass extends the closest one. Only when none can
+carry the passage does it add one entry to the outline, in the scope's doc commit, and state why.
+
+For a remote backend the pass writes each page as a staged file under `.superdev/kb-pending/<scope>/`
+instead of sending it. A staged file carries a `title` and one of three actions. `upsert` creates or
+replaces a whole page. `delete` removes a page, and finds nothing to do when the page is already gone.
+`patch` replaces or adds one section of an aggregate page.
+
+A topic page has many writers, so an `upsert` of a page that already exists carries a `live-hash`: the
+hash of the live body the pass read and rewrote. `/superdev:publish-kb` replaces the page only while the
+live body still matches that hash. When two scopes stage the same topic page, the first one to publish
+lands, and the second stays staged with a `live-hash` mismatch in the report. Re-running
+`/superdev:document` for the second scope re-reads the live page and re-stages it with a fresh hash.
+
+Some pages collect one section from every scope that touches a topic. This `Concepts` page works this
+way. The outline marks such a page `(aggregate)` and names the heading level its sections take. A scope
+that touches an aggregate page always stages a `patch`, never an `upsert`, and the sections it did not
+write stay on the page. `/superdev:publish-kb` merges a `patch` with a deterministic script,
+`scripts/kb-patch.js`. It finds the live section by its heading and replaces it, or appends the new
+section when the heading is absent yet. The script leaves the rest of the page untouched.
 
 ## Toolchain
 
