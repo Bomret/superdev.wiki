@@ -38,16 +38,16 @@ Every step inside the loop runs the focused command. Each caller builds its own 
 
 - The implementer's test-driven loop, and the lite tier's inline loop: a failing-test or passing-test step runs over the test files that hold the tests it works on. The last run before the implementer reports, and before the lite tier commits a slice, runs over the slice base against the working tree. A step that works on no test file runs over that whole set too, and a focused command with no `{paths}` runs unchanged. A step therefore pays only for the suites it works on (ADR 0139).
 - The slice reviewer's independent re-run: the slice branch against the scope branch, on a re-review too.
-- The documentation step: none. It runs no test command. The suite record carries across Markdown-only doc commits, so `/superdev:ship` needs no second full run (**How it works: Suite reuse across doc commits**).
+- The documentation step: none. It runs no test command. The suite record carries across Markdown-only doc commits, so `/superdev:ship` needs no second full run (**Tests**).
 - A fix loop cycle: the commits that cycle's implementer landed.
 - A fail-to-pass run: every path the change touched, in both of its runs. It uses the focused command where
   that command carries `{paths}`, and the full command otherwise. It is no suite run and records no suite
-  result (**How it works: Fail-to-pass run**).
+  result (**Tests**).
 
 The full command runs where the finished branch is judged:
 
 - `/superdev:review` on a scope runs it once, after the verdict first comes back clean. This exit run is the scope's one full-suite run, and its result is the suite record. It reuses a green suite record the branch tip still earns, on the same commit or across Markdown-only commits since. At its entry, the review runs the focused command over the files the scope changed and records no suite result.
-- A base merge into the scope branch in `/superdev:ship` runs it once right after the merge and records the result. `/superdev:implement` merges the base into the scope branch without running a suite (**How it works: Implement starts on the current remote base**).
+- A base merge into the scope branch in `/superdev:ship` runs it once right after the merge and records the result. `/superdev:implement` merges the base into the scope branch without running a suite (**Scope runs**).
 - The review's fix loop runs the focused command inside each cycle. A red exit run opens a fix cycle.
 
 A slice merge runs no suite, on either tier. A break between two slices that each pass alone waits for the review's exit run, whose fix loop repairs it.
@@ -79,7 +79,7 @@ A `verification.md` with zero fenced blocks, or no file at all, runs no suite.
 
 ## Let a focused run stand in for a full run
 
-A scope runs the full suite at its gates: after the base merge, at the scope review, and at the run handoff. A full run can take minutes, so superdev reuses a green result where the code a run exercises has not changed. This guide shows how to let it reuse more.
+A scope runs the full suite at two gates: the scope review's exit run and ship's base merge. A full run can take minutes, so superdev reuses a green result where the code a run exercises has not changed. This guide shows how to let it reuse more.
 
 ### Why declare a complete selector
 
