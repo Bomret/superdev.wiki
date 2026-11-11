@@ -29,6 +29,7 @@ One page per thing you do with superdev.
 - [Planning a feature](https://github.com/Bomret/superdev/wiki/Planning-a-feature): what the plan interview pins down, the criteria every plan carries, and the records a plan reads and writes.
 - [Review](https://github.com/Bomret/superdev/wiki/Review): how slices and scopes are reviewed, how findings are fixed, and where the findings a run does not fix go.
 - [Scope runs](https://github.com/Bomret/superdev/wiki/Scope-runs): the scope branch and its worktrees, the run root and its lock, run state, the guards, and the run trace.
+- [Tests](https://github.com/Bomret/superdev/wiki/Tests): where a run runs your tests, what keeps them cheap and meaningful, and how to audit the suite.
 
 One page per subject you look up: what superdev does there, where you meet it, and how to configure it.
 
