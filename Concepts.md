@@ -19,7 +19,7 @@ run creates — the epic and each slice — is assigned to. It defaults to whoev
 or you can name a different account (useful when a shared or bot token files the issues), or `none` to
 leave issues unassigned. This is store configuration, not a property of any one slice — every issue a
 plan creates shares the same owner. See
-**How it works: Slice assignee**.
+**Planning a feature**.
 
 ## Code host
 
