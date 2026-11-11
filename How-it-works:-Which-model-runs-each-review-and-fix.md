@@ -1,4 +1,3 @@
-
 superdev sets the model for every subagent it dispatches. A hook refuses a dispatch to a superdev
 subagent that names no model.
 
@@ -7,9 +6,9 @@ subagent that names no model.
 - **Per-slice correctness review.** On a `full`-tier run, every `behavior` slice gets a slice review
   on `opus`. `mechanical` and `docs` slices get none.
 - **Over-engineering pass.** The per-slice pass on a `full`-tier run, and the whole-range pass
-  `/superdev:review` runs on a `lite`-tier scope or an ad-hoc target, run on `sonnet`. Its findings are
-  advisory. On a `full`-tier run the per-slice pass runs beside the slice's first review, and each cut the
-  controller warrants joins that review's fix list as a Minor finding (ADR 0138). The controller warrants a
+  `/superdev:review` runs on its entry review, run on `sonnet`. On a `full`-tier run the per-slice pass runs
+  beside the slice's first review. In both, each cut the controller warrants joins the review's fix set as a
+  Minor finding (ADR 0138, ADR 0228). The controller warrants a
   recommended cut only when the cut honours the rules your
   repository documents for itself: its `AGENTS.md` or `CLAUDE.md` files, its `docs/agents/`
   configuration, and its invariant register. It names each cut it declines, with the rule the cut would
@@ -21,6 +20,8 @@ subagent that names no model.
 - **Scope fix cycle.** The implementer that fixes the scope review's findings runs on `opus`. A fix the
   controller classifies as mechanical, such as a rename, runs on `haiku`.
 - **Per-slice fix loop.** It keeps the mid-tier model, and `haiku` for a mechanical fix.
+- **Inline fix.** The implementer that fixes an ad-hoc review's Minor findings runs on `opus`, and on
+  `haiku` when every item is mechanical. The re-review continues the review's own `final-reviewer`.
 
 Every fix dispatch asks the implementer to find each sibling surface: another place in its checkout
 that states the rule the fix changes, such as a reference, a glossary entry, a comment, or a test. The
