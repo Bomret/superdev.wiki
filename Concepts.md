@@ -157,7 +157,7 @@ branch. `/superdev:review` and `/superdev:document` carry the run to a finished 
 `/superdev:submit-pr` opens the pull request. `/superdev:ship` then merges it and applies the deploy
 posture. `/superdev:verify-ship` settles the criteria only a deployed system can show, and
 `/superdev:wrap-up` closes the scope anchor and cleans up the run. See
-**How it works: Command chain**.
+**The command chain**.
 `/superdev:plan` tells you up front which tier your slice count will trigger.
 
 ## Unattended runs
