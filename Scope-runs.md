@@ -1,0 +1,175 @@
+A **scope run** is one feature on its way from plan to wrap-up. It lives on one scope branch, works in
+checkouts of its own, and keeps its state in a run root beside your checkout. This page covers the branch
+and its worktrees, how a run starts on the current base, the run lock, the run state the anchor mirrors,
+the guards, the run trace, and when a run root is removed.
+
+## The scope branch and its worktrees
+
+Each feature gets one **scope branch**, named after its feature label, such as `feat/kb-topic-pages`.
+`/superdev:plan` cuts it and pushes it. The run works in a **scopetree**, a separate checkout of that branch
+at `.superdev/scopes/<scope>/scopetree/`, so your own checkout is never switched and a second session can
+work in the same repository. On a plan of more than three slices, the full tier, each slice also gets its
+own **slicetree** under `.superdev/scopes/<scope>/slicetrees/`, and the controller merges each finished
+slice into the scope branch.
+
+**Run kind.** Every run is `fresh` or `resumed`, decided once at its start:
+
+- **`fresh`**: no ledger existed. The run cuts the branch from the base branch. When a branch of that name
+  already exists, as a squash-merging host leaves it after its pull request merged, the run tests whether the
+  base already holds the branch's content. Contained: it reuses the branch, re-pointed to the base, which
+  loses nothing. Not contained: it prints the commits only that branch holds, asks, and prints the remedy
+  `git branch -m <branch> <branch>-<date>`. An unattended run blocks instead.
+- **`resumed`**: a live ledger exists, the normal case after `/superdev:plan`. The branch holds unmerged work
+  by design, so nothing is cut and no containment test runs. The run reads the branch name from its ledger,
+  fetches the branch when the checkout lacks it, and recreates the scopetree when it is gone.
+
+**Every worktree is prepared.** Before its first test run, each scopetree and slicetree runs the repository's
+prepare command, when `docs/agents/verification.md` names one, such as a dependency install. A failing
+preparation stops the run.
+
+## Implement starts on the current remote base
+
+Time can pass between `/superdev:plan` and `/superdev:implement`. Another scope can ship, or the code host can
+merge pull requests your clone never fetched. So every `/superdev:implement` run, a resumed one included, brings
+the remote base into the scope branch before its first slice:
+
+1. It checks that the scopetree holds no uncommitted change and no unfinished merge, and stops otherwise. On a
+   plan of three slices or fewer, a slice in progress explains the change, so the run skips the base step and
+   resumes the slice.
+2. It fetches the base branch from the remote `docs/agents/code-management.md` names, with no password prompt
+   and a time limit.
+3. It fast-forwards your local base branch to the fetched commit, only when no worktree has it checked out.
+   This moves a branch pointer and no files.
+4. It merges the fetched commit into the scope branch, in the scopetree, and records the fetched commit in the
+   ledger.
+
+The run runs no test suite here. The scope review's focused entry run usually shows a test the base broke, and
+its exit run tests the merged base with every slice (**Tests**). A slice that meets such a failure names it and
+does not fix it.
+
+**Why the run records the fetched commit.** Review, the doc pass, and run handoff look at this scope's own
+commits only, starting from the scope's range base. Your local base branch often stays behind the fetched commit,
+because git does not fast-forward a branch a worktree has checked out, and the merged remote commits would then
+show as the scope's own work. The range base is the newer of the merge base and the recorded commit.
+
+**Conflicts.** `/superdev:plan`'s glossary, ADR, and invariant changes meet other scopes' edits of the same files.
+Most conflicts are additions on both sides, and the run keeps both. An ADR or invariant number this scope added
+that the base also took moves to the next free number, and the run updates every reference and reports it. When
+the two sides made incompatible decisions, the run aborts the merge, leaves the scopetree clean, and asks you to
+resolve it.
+
+**Offline.** No remote, a failed fetch, or a remote without the base branch: the run continues on your local base
+branch and records a degraded pass once, which the pull-request body lists.
+
+## The run lock
+
+A scope run marks itself live through `<run-root>/run.lock`. A lock under an hour old means a session is working
+on the run. An older lock means the run stopped or crashed, and another session may take it over. Each chain
+command refreshes the lock at its own step, and every line written to the run trace refreshes it too, so a run
+that keeps working stays live however long it runs. The refresh creates no lock and changes only its timestamp.
+
+- **`/superdev:status`** shows a busy run in its `running` row and never recommends it.
+- **`/superdev:plan`** stops with `locked` on a busy run another plan session holds.
+- **`/superdev:implement`** asks before it joins a busy run past the `planned` stage.
+
+A run that writes no trace line for over an hour reads as crashed while it works, and a session end leaves the lock
+fresh for an hour. The lock names no session.
+
+## Run state on the scope anchor
+
+A run keeps its state in a **ledger**, `ledger.md` in the git-ignored run root `.superdev/scopes/<scope>/`. The
+scope anchor, the issue that roots the feature, carries a published **snapshot** of that ledger in a `## Run state`
+section: the stage, the scope branch, every slice's status, and any degraded pass, unresolved defect, or deferred
+finding. The section is rewritten after each ledger write it shows, so it is never more than one write behind. It is
+machine-owned: keep your own notes outside it.
+
+**The ledger stays in charge.** Every decision reads the local ledger. A publish that fails leaves the run running,
+and nothing retries or blocks. A write sends the new body only when every step succeeded and the body is not empty,
+so a failed write never blanks the issue description. A run offline stays a run, and the snapshot can lag by one
+stage.
+
+**Resuming on another machine.** Clone the repository and run `/superdev:implement <feature-label>`. The run finds no
+local ledger and a `## Run state` section whose stage is neither `shipped` nor `closed`, rebuilds the run root from
+it, fetches the run-state ref `refs/superdev/<scope>` with the trace and reports, fetches the scope branch, and
+re-enters the chain at the snapshot's stage. Slice statuses are reconciled against the branch's history, so a slice
+that merged after the last publish is not built twice.
+
+Each slice-store backend states its snapshot in its own `## Run state` section, and its body write in its **Edit an
+issue's body** rule, both written by `/superdev:setup`. Jira carries no snapshot, because its description field
+cannot hold the section's markup. The Definition-of-Done checklist is ticked on every backend
+(**Definition of Done and verification**).
+
+## What the guards check
+
+superdev holds a few rules with hooks, because a prompt alone cannot hold them. No hook reads a Bash command into
+words (ADR 0227).
+
+- **merge-guard.** A subagent cannot integrate. It denies a subagent's Bash line that holds `git`, `gh`, `tea`, or
+  `scope.js` followed later by `push`, `merge`, `rebase`, or `pull` as a word, or `m` after `tea`. A word joined by a
+  hyphen is no verb, so `dod-merge` passes. The controller's calls pass. A denial names the rule and the heredoc
+  form a commit message passes in. Some ordinary commands are denied too, such as a `grep` for `"git push"`: a
+  subagent rewrites them, and the controller runs what is needed.
+- **tree-guard.** A dispatched implementer cannot write with Edit, Write, or NotebookEdit into a checkout of a
+  repository that holds a run, outside that repository's `.superdev/`, nor into its git directory, a linked
+  worktree's or a submodule's included. The guard judges where the bytes would land, so a relative path, a `..`
+  segment, a symbolic link, and a different letter case all count as the place they lead to. A write into a
+  slicetree, into the run's own files, into a repository with no run, or by any agent other than an implementer
+  passes. A call the guard cannot judge passes too.
+- **Outside edits of a run's ledger or trace.** No hook refuses them. `scope.js` keeps a digest of `ledger.md` and
+  `trace.log`, and a verb that writes to the run compares both first. A file that differs prints one warning on
+  stderr, appends a `tamper` line to the trace, and the verb goes on.
+- **Untraced writes and full-suite runs.** A path a slice's commits change with no `edit` line in the trace is an
+  untraced write, which `scope.js untraced` lists and the review grades. An implementer's full-suite run is a review
+  finding.
+
+The guards cover what a model normally writes. A command built at run time, such as `G=git; $G push`, passes, and a
+shell write such as `sed -i` reaches no file-tool guard. Isolating a subagent is the platform's job, and branch
+protection on the code host is the backstop for a merge.
+
+## The run trace
+
+superdev records what happened during a run in `<run-root>/trace.log`. Hooks and `scope.js` write it, never an agent,
+so a reviewer can trust it as evidence of the order in which work happened, where the progress log is only the
+agents' own account. A test-first slice should show a failing test before the implementation that makes it pass,
+and only a record from outside the agent can show that order.
+
+One line per event, each naming its slice, or `scope`, and its agent:
+
+- **File edits** from the Edit, Write, and NotebookEdit tools, each classed as a test or an implementation by
+  `## Test paths` in `docs/agents/verification.md`, or by the defaults: `tests/`, `test/`, `__tests__/`, and `spec/`
+  directories, `*.test.*`, `*.spec.*`, `*_test.*`, and `test_*.py`, among others. A write a shell command makes is no
+  edit line.
+- **Test runs** through `scope.js test` (`full`, `focused`, `whole`, `path`, or `-- <command>`), with the command's
+  own exit status and the commit.
+- **Fail-to-pass outcomes** from `scope.js fail-to-pass`, which count as no test run.
+- **Subagent dispatches** and their ends, each named: `completed`, `failed`, `denied`, `stopped`, `unknown`, or
+  `session-end`. A `SendMessage` that resumes a finished subagent writes a `dispatch-resume` line.
+- **Ledger writes** by `scope.js`, among them the **step**: the chain command a scope has started and not completed.
+  The stage names the last completed step, so a scope under review reads stage `merged`, step `review`.
+
+The slice review reads the trace: a Missing RED step, a `pass-to-pass` outcome, and a change with no fail-to-pass
+outcome are Important findings, and only `edit` lines count as a slice's changes. On the full tier, the scope review
+checks that every merged slice had a slice review that ended after its last implementation. A green full-suite record
+is reused only where the latest run at that commit passed. The trace records no review verdict.
+
+Each run has its own trace: a new run under a label whose earlier run is closed moves the old trace aside to
+`trace-closed-<date>.log`. Run `/superdev:status <scope> --trace` to print a run's trace as a timeline, with
+`--slice <id>` for one slice.
+
+## When a run root is removed
+
+The run root holds the ledger, `dod.md`, the trace, and the reports, the post-mortem trail of the run. A `Stop` hook,
+`scope-prune`, deletes it only when every condition holds:
+
+- The scope branch is **merged into the current branch, or gone**.
+- The run root has sat untouched for **7 days or more**.
+- The ledger's stage reads **`closed`**, which `/superdev:wrap-up` writes. A `shipped` run is never removed.
+- No scopetree or slicetree remains under it.
+
+A squash merge makes no commit of the branch an ancestor of the base, so `git branch --merged` never lists a
+squash-merged branch. A host that squash-merges usually deletes the branch, and that deletion is the merge's only
+local trace, so a gone branch counts as merged. Absence is read only from refs the repository already holds, local
+and remote-tracking together, so an unfetched repository never prunes on stale information.
+
+`/superdev:status` collapses a `shipped` or `closed` scope to one line. To keep a run root past the seven days, copy
+it elsewhere first.
