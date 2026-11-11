@@ -1,0 +1,164 @@
+A scope walks a chain of commands from its first slice to a closed anchor: `/superdev:implement`,
+`/superdev:review`, `/superdev:document`, `/superdev:submit-pr`, then `/superdev:ship`, `/superdev:verify-ship`,
+and `/superdev:wrap-up`. Each command stops, reports, and names the next one with its arguments resolved. This
+page covers what each command does, the stage line that remembers where a scope stands, the execution tiers,
+unattended runs, how each command offers the next, the shape of its last message, the operator file, and
+running on Windows. **Guide: Ship and wrap up** covers the tail after the pull request.
+
+## The chain
+
+The chain is a series of commands rather than one invocation (ADR 0013). You can inspect the scope branch between
+steps, a step you do not want right now costs nothing, and the ledger in the run root remembers where the scope
+stands, so each command can run in a fresh conversation.
+
+- **`/superdev:implement`** drives the plan's slices to merge as a dependency-ordered graph. Run handoff then
+  runs no test suite: its handoff pass settles the `scope` criteria, writes the stage `merged`, and names
+  `/superdev:review`. The scopetree and the run lock stay standing.
+- **`/superdev:review`** in scope mode runs the focused command over the files the scope changed, dispatches
+  `final-reviewer`, fixes what it finds, and on a clean verdict runs the full suite once, the scope's one
+  full-suite run (**Review**). A green result writes `reviewed` and names `/superdev:document`.
+- **`/superdev:document`** dispatches `doc-writer` over the scope's range and reader-tests the result with
+  `doc-reader`, with one fix round (**Documentation and knowledge base**). It writes `documented` and names
+  `/superdev:submit-pr`.
+- **`/superdev:submit-pr`** gates on the stage, asks once about a step that has not run or a defect that stands
+  unresolved, pushes the scope branch, and opens the pull request. It writes `submitted` and names
+  `/superdev:ship`.
+- **`/superdev:ship`** merges the pull request, pinned to the tested head, deploys the merge under the
+  repository's deploy posture (**Guide: Deploy after the merge**), and names `/superdev:verify-ship` while a
+  criterion is left to verify, `/superdev:wrap-up` otherwise.
+- **`/superdev:verify-ship`** observes the deployed system and settles the criteria only it can show. When every
+  criterion settles, it starts `/superdev:wrap-up` itself.
+- **`/superdev:wrap-up`** closes the triage records the anchor absorbs, closes the anchor, and takes the run down.
+
+Every command also works outside the chain: `/superdev:review` on a commit range is read-only, and
+`/superdev:document` with no range reconciles the whole doc tree. Ship, verify-ship, and wrap-up start only when
+you type them, ask for them, or agree to an offer.
+
+### The stage line
+
+The ledger's `**Stage:**` line names the last completed step: `planned`, `implementing`, `merged`, `reviewed`,
+`documented`, `submitted`, `shipped`, and `closed`. A scope where `/superdev:document` ran before
+`/superdev:review` reads `documented-unreviewed`. A stage write never moves a run backwards, so running an
+earlier command again does not undo progress, with one exception: a review whose fix loop lands commits over
+`documented-unreviewed` writes `reviewed`, because those commits made the doc pass stale. `/superdev:status`
+reports the stage of every run. A command finds its scopetree from disk and reads the branch from the ledger's
+`**Branch:**` line.
+
+## Execution tiers
+
+`/superdev:implement` derives the tier from the slice count on every run, and never persists it.
+`/superdev:plan` names the tier a plan triggers.
+
+- **`full`**, more than three slices. Each unblocked slice runs in parallel, in its own slicetree, with its own
+  `implementer` subagent. A `behavior` slice then gets a `slice-reviewer` check against its specification and a
+  `simplicity-reviewer` pass over its diff before the controller merges it. A `mechanical` or `docs` slice gets
+  neither: the suite is its net. The controller alone merges, which the `merge-guard` hook enforces.
+- **`lite`**, three slices or fewer. The controller implements each slice itself, test-first, in the scopetree:
+  no slicetrees, no parallel workers, and no per-slice review. It performs the doc pass inline before it hands
+  off.
+
+The scope review always dispatches `final-reviewer`. Its over-engineering pass runs on the entry review, except on
+a full-tier scope whose every slice is `behavior`, where each slice already had one. The `simplicity-reviewer`
+reads a diff for unnecessary complexity only: what to delete, what the standard library or the platform already
+does, which abstraction has one implementation. It is read-only, and the controller applies only the cuts it
+warrants. Every dispatch names its model, which the `model-explicit` hook enforces (**Review** lists them).
+
+## Unattended runs
+
+Each chain command up to `/superdev:submit-pr` accepts `--unattended` as an argument to that one invocation. It
+is never written to the run root, so an interrupted unattended run leaves the next command asking its questions as
+usual (ADR 0016). A command carrying the token never asks a question and never starts an interview command such as
+`/superdev:setup` or `/superdev:plan`. At each stop it takes the standing answer written for that stop. A stop with
+no standing answer blocks: the command moves the scope anchor to `blocked`, comments on it with the stop and the
+reason, and leaves the scope branch standing. superdev ships no driver for the token. `/superdev:ship` refuses it,
+and `/superdev:verify-ship` and `/superdev:wrap-up` carry no unattended mode.
+
+Inside a command, an attended run stops to ask where a decision is yours: an unreleased feature or contradicting
+slices at implement, the findings to fix at review, a step not run or a defect standing at submit-pr, and a fix
+loop that reached its cap with a blocking finding.
+
+## Each command offers the next one
+
+When a command finishes in a conversation, it offers to start the next command, so you do not type it yourself.
+
+**In the Claude desktop app**, the offer is a **New task card**, shown at once with no question. **Start** starts
+the next command in a new session with a fresh context, in the same checkout. **Do it here** runs it in this
+conversation, which reads everything the conversation already holds and costs tokens for it. Ignore the card to
+start nothing.
+
+**In the terminal**, the command asks one question. **Stop** is the recommended answer: it prints the next command,
+and you run `/clear` and type it to start with a fresh context. **Start** runs it now, in this conversation.
+
+Every command reads its state from the scope's run files, so it behaves the same in a new session, after `/clear`,
+and in place, with every check and question it has when you type it. A command offers only when there is exactly
+one next command and nothing waits on you first: a blocked stop, a step you must take by hand, and an unattended
+run print the next command and offer nothing.
+
+**The offer at every route of ship.** `/superdev:submit-pr` offers `/superdev:ship`, and your yes is the merge
+consent, so review the pull request first. A ship started from the offer, as a card's new session or in place, asks
+no further question. A ship another session's brief started asks you one yes first, because a brief is never merge
+consent. Ship then offers the next command it prints at every route and refusal its Next block allows, and no
+command adds an offer condition of its own (ADR 0223). Your code host's approval rules and branch protection still
+apply.
+
+A Stop hook, `offer-guard`, holds a turn once when it ends on a single next command that no offer of that turn
+named, and the model then makes the offer or names why it does not apply. The desktop app shows the card only when
+its session tool is available.
+
+## The shape of the last message
+
+A response shape is a fixed layout for a message a command shows you (ADR 0113), defined once in
+`references/response-shapes.md`.
+
+**The Next block** closes the last message of every chain command, of `/superdev:brainstorm`, `/superdev:plan`,
+`/superdev:sweep`, and `/superdev:review-tests`. It holds a `### Next` heading, the next command in a fenced code
+block with its arguments resolved, one line on what that command does, and optional `Or:` lines, one per
+alternative. Nothing follows it. Three variants change the lines around the fence: `Blocked: <reason>` before a
+fence that holds the command that resumes the run, `First: <action>` before a fence that holds the command that
+follows an action only you can take, and one line such as "Nothing. Scope `<scope>` is closed." where no command
+follows. Every exit ends on the block, a refusal and an unattended run included. A `/superdev:sweep` leg returns
+its findings to the sweep instead.
+
+**The brainstorm report** closes `/superdev:brainstorm` with an opening verdict line and the intent file's path,
+then `### Settled`, `### Rejected`, `### Still open`, and `### Findings`, one-line bullets each, then the Next
+block. A section with no bullet is left out.
+
+No test checks a printed message: the block decides where the next command appears, never which one it is.
+
+## The operator file
+
+superdev reads every setting you can change from one file, `.superdev/info.json` in the main working tree, and no
+environment variable of its own. A file shows what is set and belongs to one repository, and `.superdev/` is
+git-ignored, so a value that identifies you, such as a login, reaches no teammate.
+
+Every key is optional. A value that is not a whole number from 1 to 2147483647 counts as absent, and superdev
+names the key once on stderr.
+
+| Key | Default | What it sets |
+|-----|---------|--------------|
+| `code-host.pushTimeoutMs` | 60000 | The bound, in milliseconds, on every network git call that puts a scope branch on the remote. |
+| `verification.failToPassFloorMs` | 10000 | The floor under the bound of the fail-to-pass run's second run. |
+| `verification.failToPassControlMs` | 300000 | The bound of the fail-to-pass run's first run, against the changed code. |
+| `knowledge-base.timeoutMs` | 30000 | The bound on every command of the knowledge-base backend. |
+| `knowledge-base.teaLogin` | none | For a Forgejo wiki: the `tea` login to use when several match the host. |
+
+```json
+{
+  "code-host": { "pushTimeoutMs": 120000 },
+  "knowledge-base": { "teaLogin": "codeberg-work" }
+}
+```
+
+`/superdev:setup` writes a key when you ask it to, and you can edit the file by hand. A knowledge-base backend
+command receives one argument, the path of a JSON file holding the page title, the body file, the `find` result,
+and the `knowledge-base` section of this file under `operator`. No value reaches the command text, so a page title
+cannot inject shell code.
+
+## Running on Windows
+
+superdev runs on Windows when Claude Code uses Git Bash as its shell. You need Git for Windows, which provides Git
+Bash and `sh`, `node` on the PATH for the hooks, and `jq` where your slice store or knowledge-base backend uses it.
+Your test commands and knowledge-base backend commands run under `sh` from the PATH, as on every platform. A path
+written the Git Bash way, such as `/c/Users/you/repo`, means the same folder as `C:/Users/you/repo`. When a test run
+exceeds its bound, superdev ends it and every process it started, though on Windows a process whose parent already
+exited can outlive the run. Windows without Git Bash, where Claude Code uses PowerShell, is not supported.
