@@ -14,18 +14,16 @@ This page covers the two commands `docs/agents/verification.md` records, which s
 - A runner that maps source files to the tests covering them gets a `{paths}` form carrying that runner's pass-with-no-tests flag: `npx vitest related --passWithNoTests {paths}` or `npx jest --passWithNoTests --findRelatedTests {paths}`. superdev substitutes the shell-quoted changed paths for the token. The flag keeps a change set holding no tests green, which a change of only prose or only source files reaches.
 - A runner that maps nothing gets a form without the token. It is either a fixed fast subset (`pytest tests/unit`, `go test ./internal/...`, `cargo test --lib`), which always collects tests, or a self-detecting flag (`npx vitest --changed --passWithNoTests`, `npx jest -o --passWithNoTests`), which computes the change set itself.
 
-A repository with a suite never records `none` as the focused command. Where the full suite is already cheap, or no cheaper subset exists, the second block repeats the full command. The reason stands beside it as prose. This repository's own `verification.md` has that shape:
+A repository with a suite never records `none` as the focused command. Where the full suite is already cheap, or no cheaper subset exists, the second block repeats the full command, and the reason stands beside it as prose. This repository's own `verification.md` has two different blocks. The full run takes about 90 seconds, and the focused form runs the always-on checks plus only the suites the changed paths reach:
 
 ````markdown
 ```sh
-bun run test
+node scripts/run-tests.js
 ```
 
 ```sh
-bun run test
+node scripts/run-tests.js --related {paths}
 ```
-
-**No cheaper focused command, deliberately.** The suite is already cheap: it finishes in seconds, ...
 ````
 
 Keep everything else unfenced. A watch command, a coverage command, sample output, or the reason for a repeated command stays as prose or in a backtick span. A fenced one lands in the focused slot, and every step then runs it as the focused command. A third fence is read as nothing.
@@ -34,9 +32,9 @@ Two optional sections follow the same rule, each holding one command in a backti
 
 ## What runs where
 
-Every step inside the loop runs the focused command. Each caller builds its own changed-path set:
+Every step inside the loop runs the focused command, except a test-first step's own test-file run. Each caller builds its own changed-path set:
 
-- The implementer's test-driven loop, and the lite tier's inline loop: a failing-test or passing-test step runs over the test files that hold the tests it works on. The last run before the implementer reports, and before the lite tier commits a slice, runs over the slice base against the working tree. A step that works on no test file runs over that whole set too, and a focused command with no `{paths}` runs unchanged. A step therefore pays only for the suites it works on (ADR 0139).
+- The implementer's test-driven loop, and the lite tier's inline loop: a failing-test or passing-test step runs the test files that hold the tests it works on directly, through `scope.js test path <file>... -- <command>`. The focused command runs once, over the slice base against the working tree, after the commit and before the fail-to-pass run. A step that works on no test file runs over that whole set too, and a focused command with no `{paths}` runs unchanged. A step therefore pays only for the suites it works on.
 - The slice reviewer's independent re-run: the slice branch against the scope branch, on a re-review too.
 - The documentation step: none. It runs no test command. The suite record carries across Markdown-only doc commits, so `/superdev:ship` needs no second full run (**Tests**).
 - A fix loop cycle: the commits that cycle's implementer landed.
@@ -103,12 +101,12 @@ The focused command selects every test a changed path can affect.
 
 - **The carry.** A green suite record carries across a range of non-Markdown changes when a passing focused run on a clean tree at the tip named every changed path itself. A changed selector file, or a changed `verification.md`, always forces a full run, and so does any failed full run at the tip. A directory named in the focused run covers no file under it.
 - **Ship covers a late change.** When commits land after the review, such as a doc pass that changes more than Markdown, `/superdev:ship` runs the focused command over every path changed since the green record before it refuses. A pass merges with no full run and no second review. A fail records the suite red and points you to `/superdev:review <scope>`. The same run covers the tip after a base merge and before the push, and it needs a green record at an earlier commit than the tip.
-- **The recorded rerun.** When one full run fails on a single test file, the controller can record a rerun with `scope.js suite rerun <test-file> <triage-ref>`. The controller first files a triage record that quotes the failure. The failed record then passes the gate once that file alone passes on a clean tree, and a focused run covering the whole range passes too. Only one full run at the tip may have failed, and a tip takes one rerun. The gate needs the base branch to judge the range.
-- **The control run's run line.** The fail-to-pass check runs the range's tests twice. Its first run, the control run, writes a `run` line to the run trace, like any observed test run, so the carry can count it as the focused run.
+- **The recorded rerun.** When one full run fails on a single test file, the controller can record a rerun with `scope.js suite rerun <test-file> <triage-ref>`. The controller first files a triage record, an issue in the slice store that quotes the failure and gives the rerun its cited reason. The failed record then passes the gate once that file alone passes on a clean tree, and a focused run covering the whole range passes too. Only one full run at the tip may have failed, and a tip takes one rerun. The gate needs the base branch to judge the range.
+- **The control run's run line.** The fail-to-pass check runs the range's tests twice. Its first run, the control run, writes a `run` line to the run trace, like any observed test run, so the carry can count it as the focused run. Every `run` line ends with the directory the command ran in, relative to the tree root. The check reuses a control only from a `path` run made at the root, so a run from a subdirectory never stands in for it.
 
 ### Where to look next
 
-The contract of each verb is in `scripts/AGENTS.md` of the repository, and the decisions are in ADR 0172, ADR 0175, and ADR 0194 under `docs/adr/`.
+The contract of each verb is in `scripts/AGENTS.md` of the repository, and the decisions behind the complete selector, the recorded rerun, and the control run are the architecture decision records numbered 0172, 0175, and 0194 in the [`docs/adr/` folder](https://github.com/Bomret/superdev/tree/main/docs/adr).
 
 ## What this does not do
 
