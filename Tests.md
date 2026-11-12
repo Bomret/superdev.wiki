@@ -36,7 +36,9 @@ A green result recorded on an earlier commit also covers the current tip when al
 - Every file changed since ends in `.md`, counting deleted files and both names of a renamed one. `.MD`,
   `.mdx`, and `.markdown` do not qualify.
 - No changed file is a test path, per `## Test paths` in `docs/agents/verification.md` at the tip.
-- `docs/agents/verification.md` itself did not change.
+- `docs/agents/verification.md` kept its run configuration: the full and focused commands as written, the
+  whole-repo command, the prepare command, the test paths, and the complete-selector declaration. An edit to its
+  prose, its timing command, or a fence's language tag keeps the carry. A refusal names the part that changed.
 - No test run recorded at the tip failed, and the latest one, if any, does not read `unknown`.
 
 `/superdev:ship`, `/superdev:submit-pr`, and `/superdev:review` ask `scope.js suite reusable` whether the tip
@@ -44,6 +46,11 @@ carries a green result. A doc pass that touches anything else, such as a code co
 no carry. In a repository that declares a complete selector, ship then runs the focused command over every
 path changed since the green record. Without the declaration, ship refuses and points you to
 `/superdev:review <scope>`.
+
+Where no whole-repo command is configured, `/superdev:submit-pr` asks the same question of the tip before it
+offers ship, and runs no test. When ship would refuse the tip and no carry can help, submit-pr still opens the pull
+request, names the reason, and offers `/superdev:review <scope>` in place of ship. The review records the suite
+at the tip and then prints ship.
 
 ## Whether a new test can fail
 
@@ -160,3 +167,4 @@ Everything a run's tests read comes from `docs/agents/verification.md` and the o
 - **Markdown your suite reads.** A Markdown file your suite reads or executes, such as a README run as a
   doctest, is covered only when it matches `## Test paths`. A change to one after the review carries with no
   run.
+
