@@ -8,10 +8,11 @@ focused commands step by step.
 A run tests each slice where the slice is built and reviewed, and tests the integrated scope once, as a
 whole, in the review.
 
-- **Each slice.** The implementer runs the slice's tests as it builds the slice, through the focused command
-  over the slice's changed files. On a plan of more than three slices, the slice reviewer runs them again on
+- **Each slice.** The implementer runs each test-first step's own test files directly, then the focused command
+  once over the slice's changed files, after the commit and before the fail-to-pass run. On a plan of more than three slices, the slice reviewer runs them again on
   its own. On a plan of three slices or fewer, the run builds each slice inline and runs its tests before it
-  commits the slice. No slice runs the full suite.
+  commits the slice. No slice runs the full suite. Every test run passes Bash's `timeout` at its ceiling, 600000 ms or the higher
+  `BASH_MAX_TIMEOUT_MS`, and runs in the foreground. Only a run that can outlast that ceiling runs in the background.
 - **The scope review.** `/superdev:review` runs the focused command at entry, and the full command once at
   exit, over the integrated scope branch. That exit run is the scope's one full-suite run. It catches two
   slices that each pass alone and break together, and a red result starts the review's fix loop.
