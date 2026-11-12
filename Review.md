@@ -60,6 +60,16 @@ the tests itself, reads the produced artifact against intent, and names an input
 The blind pass also reads the slice's lines in the run trace, which no agent wrote: a `pass-to-pass` outcome
 and a missing fail-to-pass run are Important findings (**Tests**).
 
+**The implementer checks its own work first.** On the full tier, an implementer that builds or fixes a slice
+writes a self-check to the progress log before it reports. It walks each acceptance criterion, each edge case
+the specification names, and each invariant the specification cites. It marks an item covered only where it
+quotes what the item demands beside what the work does. A file name, a test name, or a commit alone does not
+count. Where the specification cites a reference, such as a mockup or a design-system component, the quote
+comes from that reference. An item that names a set, such as every page, is checked member by member. An item
+that no tool in your repository can observe is marked `not observable` and reported as a concern, and the
+slice reviewer judges it like any other claim. The reviewer reads the self-check only after its blind pass
+(ADR 0205, ADR 0231).
+
 **The log can only make it stricter.** After the blind pass, the reviewer opens the progress log. Reading it
 can add a finding or raise a finding's severity, never withdraw or downgrade one. A deviation the log explains
 stays a finding, and a log that reports a green suite settles nothing the reviewer has not verified. What the
@@ -243,3 +253,4 @@ owning place, and other documents link there. `/superdev:document audit` reads t
 `unverified:`. In the superdev repository itself, the maintainer-only `drift-check` runs under
 `node scripts/run-tests.js`: it checks mechanical facts, such as a link that resolves or an ADR number that is
 unique, and fails on forbidden forms in shipped prose, never on how a clause is worded (ADR 0153).
+
