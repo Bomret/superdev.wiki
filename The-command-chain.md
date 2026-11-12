@@ -22,7 +22,8 @@ stands, so each command can run in a fresh conversation.
   `/superdev:submit-pr`.
 - **`/superdev:submit-pr`** gates on the stage, asks once about a step that has not run or a defect that stands
   unresolved, pushes the scope branch, and opens the pull request. It writes `submitted` and names
-  `/superdev:ship`.
+  `/superdev:ship`. Where no whole-repo command is configured and ship would refuse the tip for want of a green
+  suite result, it names `/superdev:review` instead, with the reason.
 - **`/superdev:ship`** merges the pull request, pinned to the tested head, deploys the merge under the
   repository's deploy posture (**Guide: Deploy after the merge**), and names `/superdev:verify-ship` while a
   criterion is left to verify, `/superdev:wrap-up` otherwise.
