@@ -76,6 +76,18 @@ Plan answers each category from the code where it can, and asks only what the co
 it. Record a deploy posture with `/superdev:setup`; without one, plan asks once whether the feature reaches a
 running production system.
 
+### The anchor check
+
+Plan runs `scope.js dod-check` on the drafted anchor before it writes anything to the slice store. The check
+refuses an anchor with no `Reachable:` criterion, and an anchor whose `Release risk:` criteria leave one of the
+four categories unnamed. It also refuses an anchor whose Absorbs line and triage citations disagree (**Open
+triage records join the plan**). The refusal names each problem on its own line, and plan fixes the draft
+before it writes. The scope review runs the same check on the anchor in the slice store. A refusal there holds
+the scope with one unresolved defect per problem, so `/superdev:submit-pr` and `/superdev:ship` wait. An anchor
+that fails the check holds at its next scope review. The review changes no anchor text: add
+the `(triage <reference>)` citation to the delivering criterion in both the anchor and `dod.md`, or drop the entry
+from the Absorbs line, then run `/superdev:review` again.
+
 ## The reviewer's own criteria
 
 A reviewer who checks the work against the Definition of Done can only find what that list already thought of.
@@ -134,8 +146,9 @@ anchor, no keeps it open with a comment naming what this scope planned. The scop
 ### Open triage records join the plan
 
 superdev files a triage record for every real defect a run meets and does not fix. Plan's prior-art audit reads
-the open records and offers each one that matches the intent. Each record you absorb is cited by a criterion,
-and the anchor lists them on an `**Absorbs:**` line. While the scope is open, `/superdev:status` shows the record
+the open records and offers each one that matches the intent. Each record you absorb is cited by exactly one
+criterion as `(triage <reference>)`, and the anchor lists them on an `**Absorbs:**` line. The anchor check
+(**The criteria every plan carries**) holds the line and the citations together. While the scope is open, `/superdev:status` shows the record
 as `absorbed`, and no other plan offers it. `/superdev:wrap-up` closes each absorbed record whose criterion was
 met. Before any command creates a triage record, it reads the open ones: a record that plainly states the same
 defect gets a comment, not a twin.
@@ -209,3 +222,4 @@ shows every shipped scope with a criterion observed false. The repair is an ordi
 anchor, label (`fix/<scope>-repair` by default), branch, and Definition of Done, linked back by a
 `**Repairs:** #<original anchor>` line. It changes nothing on the original. Once the repair is wrapped up, run
 `/superdev:verify-ship` on the original, which ticks the criterion that now holds.
+
