@@ -1,3 +1,4 @@
+
 A scope's Definition of Done is a checklist of acceptance criteria on the scope anchor. It gates the pull
 request, and it fills while the run works: an operator watching implement and review sees which criteria
 the run has reached, and an unmet criterion surfaces before review's gate passes. This page covers who ticks
@@ -37,11 +38,19 @@ tier acting as its own. The run root's `dod.md` is authoritative.
 - **Ship and after.** `/superdev:ship` ticks nothing. A criterion still at the verification ceiling rides
   into the pull request as a post-merge checklist. `/superdev:verify-ship` then observes the deployed system
   and ticks those criteria with their evidence. `/superdev:wrap-up` refuses to close the anchor while a
-  criterion is neither ticked nor accepted.
+  criterion is still open (see below).
 
 **Every tick carries a note.** A ticked criterion carries its evidence. An unticked one carries why it is not
 met, or that only a deploy can verify it. A criterion nobody has judged yet carries no note. The note tells a
 later reader whether "unticked" means "not reached yet" or "checked and failed."
+
+**The note decides whether a criterion is settled, not the checkbox.** A criterion noted `met:` or
+`accepted:` is settled. Every other criterion is open: one noted `not met:` or `ceiling:`, and one with no note
+at all, a bare `[x]` included. Every command applies this one rule, so `/superdev:verify-ship` observes exactly
+the criteria `/superdev:wrap-up` calls open, and the two never send a run back and forth. A box that disagrees
+with its note, from a hand edit or an older run, costs one more observation before wrap-up and nothing else.
+Before the merge, a `ceiling:` or `accepted:` criterion holds no stage: review, run handoff, and
+`/superdev:submit-pr` let the run advance past it, and the `ceiling:` one stays open for `/superdev:verify-ship`.
 
 **Every slice store takes the ticks.** The anchor's checklist is ticked whether or not the store mirrors a
 run-state snapshot, so Jira, Codeberg Issues, and GitHub all show the same checklist. A tick changes the
@@ -85,7 +94,7 @@ settles it instead of the review.
   delivers, such as a restructuring of the hierarchy, keeps that slice's tag.
 - `/superdev:review` never stops on an unmet `docs` criterion. The reviewer reports it with the `doc pass`
   verdict, which is no finding and starts no fix cycle. A `docs` criterion that already holds is ticked.
-- `/superdev:document` aims its pass at every `docs` criterion that is neither ticked nor `accepted:`, then
+- `/superdev:document` aims its pass at every open `docs` criterion, whatever its box shows, then
   judges each one. The lite tier's inline doc pass takes the same targets. A true criterion is ticked with
   its evidence. A criterion still false after one targeted fix round stays unticked with a note and blocks
   the run, and the next command is `/superdev:document` again. Only an attended operator writes or removes
@@ -95,7 +104,7 @@ settles it instead of the review.
   `submitted`, no doc pass follows in the chain, so the untick also records an unresolved entry and sends the
   run back to `/superdev:document`.
 - Once the run is `shipped` or `closed`, `/superdev:document` judges no `docs` criterion. It names each
-  unticked one in its report.
+  open one in its report.
 
 Knowledge-base criteria keep the `ceiling` verdict: the doc pass only stages pages, and
 `/superdev:verify-ship` checks them once `/superdev:publish-kb` has published them.
