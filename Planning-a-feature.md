@@ -1,3 +1,4 @@
+
 `/superdev:plan` turns an intent into a Definition of Done and a set of vertical slices in your slice store.
 **Guide: Plan a feature** walks through a run. This page explains what the interview does along the way: how
 it asks, the criteria every plan carries, the reviewer's own criteria, the design sketch and the epic's
@@ -16,14 +17,20 @@ of choices keep it, such as the release question or a setup decision.
 **Commitments become invariants.** A discovery conversation settles commitments, the sentences that explain
 why the design is the shape it is. Brainstorm records each in its intent's `## Load-bearing commitments`
 section, as a principle paired with the rule it implies. Plan sorts each commitment, its own included, by
-what it constrains:
+what it constrains. Plan asks the first row first, because an authoring rule does constrain later decisions and
+would otherwise match a later row:
 
 | The commitment | Where it goes |
 |---|---|
-| A rule about how the work is done | Named out loud as out of scope. |
-| A rule about the system that constrains a later decision, cheaply testable | An invariant register entry, its `Check:` naming the proof. |
+| An authoring rule: how criteria are written, what a review covers, when a test is required | Named out loud as an authoring rule, and recorded nowhere. The register holds rules about the system a repository builds. |
+| A rule that constrains only the build, test, documentation, or release setup | A working rule of that setup, written where its contributors read it, such as `AGENTS.md`. |
+| A rule that constrains a production asset and a later decision, cheaply testable | An invariant register entry, its `Check:` naming the proof. |
 | The same, where nothing cheaply tests it | An invariant register entry with `Check: none` and the reason. |
 | A commitment that constrains no later decision | Named out loud as a mood; nothing is written. |
+
+A production asset is the code, configuration, or content the repository ships or deploys. What prompted a rule
+does not move it out of the register, and a rule that constrains a production asset and the setup together is a
+register entry too.
 
 The sort turns on what a commitment constrains, not on whether it is testable: "this tool serves agents, not
 humans" binds a hundred decisions and is no single testable rule. Plan deletes a seeded intent only when every
@@ -177,6 +184,10 @@ The invariant register is the one place a repository states the rules its system
 `docs/invariants.md`. The file exists only once the first invariant does. A slice built in an isolated worktree
 sees nothing else, so without the register a change can break a standing rule while the suite stays green.
 
+An entry states a rule that constrains a production asset, whatever prompted it. A rule that constrains only the
+build, test, documentation, or release setup is a working rule of that setup and never an entry. The same
+boundary holds for an ADR.
+
 ```
 ### INV-0001
 
@@ -222,4 +233,5 @@ shows every shipped scope with a criterion observed false. The repair is an ordi
 anchor, label (`fix/<scope>-repair` by default), branch, and Definition of Done, linked back by a
 `**Repairs:** #<original anchor>` line. It changes nothing on the original. Once the repair is wrapped up, run
 `/superdev:verify-ship` on the original, which ticks the criterion that now holds.
+
 
