@@ -1,31 +1,32 @@
+
 A scope walks a chain of commands from its first slice to a closed anchor: `/superdev:implement`,
 `/superdev:review`, `/superdev:document`, `/superdev:submit-pr`, then `/superdev:ship`, `/superdev:verify-ship`,
-and `/superdev:wrap-up`. Each command stops, reports, and names the next one with its arguments resolved. This
+and `/superdev:wrap-up`. Each command reports and starts the next one in the same turn at its clean exit. This
 page covers what each command does, the stage line that remembers where a scope stands, the execution tiers,
-unattended runs, how each command offers the next, the shape of its last message, the operator file, and
+unattended runs, how each command starts the next, the shape of its last message, the operator file, and
 running on Windows. **Guide: Ship and wrap up** covers the tail after the pull request.
 
 ## The chain
 
-The chain is a series of commands rather than one invocation (ADR 0013). You can inspect the scope branch between
-steps, a step you do not want right now costs nothing, and the ledger in the run root remembers where the scope
-stands, so each command can run in a fresh conversation.
+The chain is a series of commands rather than one invocation (ADR 0013). Each command is still its own step with
+its own checks, and the ledger in the run root remembers where the scope stands, so a command you type partway
+through chains on from there, and one conversation runs a scope from implement to wrap-up.
 
 - **`/superdev:implement`** drives the plan's slices to merge as a dependency-ordered graph. Run handoff then
-  runs no test suite: its handoff pass settles the `scope` criteria, writes the stage `merged`, and names
+  runs no test suite: its handoff pass settles the `scope` criteria, writes the stage `merged`, and starts
   `/superdev:review`. The scopetree and the run lock stay standing.
 - **`/superdev:review`** in scope mode runs the focused command over the files the scope changed, dispatches
   `final-reviewer`, fixes what it finds, and on a clean verdict runs the full suite once, the scope's one
-  full-suite run (**Review**). A green result writes `reviewed` and names `/superdev:document`.
+  full-suite run (**Review**). A green result writes `reviewed` and starts `/superdev:document`.
 - **`/superdev:document`** dispatches `doc-writer` over the scope's range and reader-tests the result with
-  `doc-reader`, with one fix round (**Documentation and knowledge base**). It writes `documented` and names
+  `doc-reader`, with one fix round (**Documentation and knowledge base**). It writes `documented` and starts
   `/superdev:submit-pr`.
 - **`/superdev:submit-pr`** gates on the stage, asks once about a step that has not run or a defect that stands
-  unresolved, pushes the scope branch, and opens the pull request. It writes `submitted` and names
-  `/superdev:ship`. Where no whole-repo command is configured and ship would refuse the tip for want of a green
-  suite result, it names `/superdev:review` instead, with the reason.
+  unresolved, pushes the scope branch, and opens the pull request. It writes `submitted` and asks once
+  whether to ship; your yes starts `/superdev:ship`. Where no whole-repo command is configured and ship would refuse the tip for want of a green
+  suite result, it names `/superdev:review` instead, with the reason, and asks no ship question.
 - **`/superdev:ship`** merges the pull request, pinned to the tested head, deploys the merge under the
-  repository's deploy posture (**Guide: Deploy after the merge**), and names `/superdev:verify-ship` while a
+  repository's deploy posture (**Guide: Deploy after the merge**), and starts `/superdev:verify-ship` while a
   criterion is left to verify, `/superdev:wrap-up` otherwise.
 - **`/superdev:verify-ship`** observes the deployed system and settles the criteria only it can show. When every
   criterion settles, it starts `/superdev:wrap-up` itself.
@@ -33,7 +34,7 @@ stands, so each command can run in a fresh conversation.
 
 Every command also works outside the chain: `/superdev:review` on a commit range is read-only, and
 `/superdev:document` with no range reconciles the whole doc tree. Ship, verify-ship, and wrap-up start only when
-you type them, ask for them, or agree to an offer.
+you type them, ask for them, or the command before them starts them.
 
 ### The stage line
 
@@ -78,33 +79,31 @@ Inside a command, an attended run stops to ask where a decision is yours: an unr
 slices at implement, the findings to fix at review, a step not run or a defect standing at submit-pr, and a fix
 loop that reached its cap with a blocking finding.
 
-## Each command offers the next one
+## Each command starts the next one
 
-When a command finishes in a conversation, it offers to start the next command, so you do not type it yourself.
+At its clean exit a chain command starts the next one itself, in the same turn, with the arguments its
+`### Next` block would print, so you do not type it (ADR 0253). Implement starts review, a clean review starts
+document, and document on a reviewed scope starts submit-pr. The command first closes its step and records its
+run state, then starts the next one, and prints nothing after the started command returns: the last command
+that ran owns the last message.
 
-**In the Claude desktop app**, the offer is a **New task card**, shown at once with no question. **Start** starts
-the next command in a new session with a fresh context, in the same checkout. **Do it here** runs it in this
-conversation, which reads everything the conversation already holds and costs tokens for it. Ignore the card to
-start nothing.
+A command starts nothing, and prints its next command for you to type, on any other exit: a blocked stop, a step
+you must take by hand first, a refusal, a review with findings left, or a start that fails. An ad-hoc review or
+document run starts nothing, and `/superdev:plan` starts nothing: you type `/superdev:implement` after reading the
+plan. A started command runs exactly as if you had typed it, with every check and question it has.
 
-**In the terminal**, the command asks one question. **Stop** is the recommended answer: it prints the next command,
-and you run `/clear` and type it to start with a fresh context. **Start** runs it now, in this conversation.
+**The ship question.** After it opens the pull request, `/superdev:submit-pr` asks one question: ship it now? It
+names the pull request and says nobody has reviewed it. A yes merges it now through `/superdev:ship`, under your
+code host's approval rules and branch protection, so review the pull request first. Any other answer prints
+`/superdev:ship <scope>` for later. Ship then starts `/superdev:verify-ship` or `/superdev:wrap-up` on those
+routes, and verify-ship starts wrap-up once every criterion settles. A ship another session's brief started asks
+you one yes first, because a brief is never merge consent.
 
-Every command reads its state from the scope's run files, so it behaves the same in a new session, after `/clear`,
-and in place, with every check and question it has when you type it. A command offers only when there is exactly
-one next command and nothing waits on you first: a blocked stop, a step you must take by hand, and an unattended
-run print the next command and offer nothing.
+**Unattended.** An unattended run carries `--unattended` to each command it starts and ends at submit-pr, which
+asks no ship question.
 
-**The offer at every route of ship.** `/superdev:submit-pr` offers `/superdev:ship`, and your yes is the merge
-consent, so review the pull request first. A ship started from the offer, as a card's new session or in place, asks
-no further question. A ship another session's brief started asks you one yes first, because a brief is never merge
-consent. Ship then offers the next command it prints at every route and refusal its Next block allows, and no
-command adds an offer condition of its own (ADR 0223). Your code host's approval rules and branch protection still
-apply.
-
-A Stop hook, `offer-guard`, holds a turn once when it ends on a single next command that no offer of that turn
-named, and the model then makes the offer or names why it does not apply. The desktop app shows the card only when
-its session tool is available.
+The Claude desktop app's own wrap-up guidance can occasionally win over a start. The command then ends on its
+`### Next` block, and you type the command it names.
 
 ## The shape of the last message
 
