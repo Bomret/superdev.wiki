@@ -1,4 +1,4 @@
-superdev runs your test suite many times during a scope. The implementer's test-driven loop runs it after every increment, and the slice reviewer runs it again. The scope review runs the full suite once, and a base merge in `/superdev:ship` runs it again. The documentation step runs no test. On a suite that finishes in seconds this is free. On a ten-minute suite it costs hours per scope.
+superdev runs your test suite many times during a scope. The implementer's test-driven loop runs it after every increment, and the slice reviewer runs it again. `/superdev:ship` takes the full-suite evidence once, on the head it merges: from the named CI checks, or from a local run where `docs/agents/verification.md` names none. The scope review runs no full suite. The documentation step runs no test. On a suite that finishes in seconds this is free. On a ten-minute suite it costs hours per scope.
 
 This page covers the two commands `docs/agents/verification.md` records, which step runs which, the affected form for a monorepo, and when the full command runs anyway. `plugin/references/test-selection.md` owns the rule, and every caller reads it at run time.
 
@@ -44,11 +44,11 @@ Every step inside the loop runs the focused command, except a test-first step's 
 
 The full command runs where the finished branch is judged:
 
-- `/superdev:review` on a scope runs it once, after the verdict first comes back clean. This exit run is the scope's one full-suite run, and its result is the suite record. It reuses a green suite record the branch tip still earns, on the same commit or across Markdown-only commits since. At its entry, the review runs the focused command over the files the scope changed and records no suite result.
-- A base merge into the scope branch in `/superdev:ship` runs it once right after the merge and records the result. `/superdev:implement` merges the base into the scope branch without running a suite (**Scope runs**).
-- The review's fix loop runs the focused command inside each cycle. A red exit run opens a fix cycle.
+- `/superdev:ship` runs it on its local path, on the head it merges, when no `## CI` section names checks. It reuses a green suite record the head still earns, on the same commit or across Markdown-only commits since, and runs the full command otherwise. Its result is the suite record. With named CI checks, ship runs nothing locally and reads their status instead (**Tests**).
+- A base merge into the scope branch in `/superdev:ship` is covered the same way. `/superdev:implement` merges the base into the scope branch without running a suite (**Scope runs**).
+- `/superdev:review` runs no full suite. Its fix loop runs the failed test files and the focused command inside each cycle, and a red suite record or a failed named check opens a fix cycle.
 
-A slice merge runs no suite, on either tier. A break between two slices that each pass alone waits for the review's exit run, whose fix loop repairs it.
+A slice merge runs no suite, on either tier. A break between two slices that each pass alone surfaces in ship's full-suite evidence, and the review's fix loop repairs it.
 
 ## Affected suites in a monorepo
 
@@ -64,7 +64,7 @@ A repository with an affected form also records a `## Whole-repo command` sectio
 `nx run-many --target=test --all`
 ```
 
-`/superdev:submit-pr` runs it once on the scope branch's tip before opening the pull request and opens none when it fails. `/superdev:ship` merges only a tip it passed on. A review entered while the suite record reads red of kind `whole` runs it in place of the full command. An absent section leaves the full command as the whole suite, and every caller unaffected.
+`/superdev:ship` runs it on its local path in place of the full command, and merges only a tip it passed on. An absent section leaves the full command as the whole suite, and every caller unaffected.
 
 ## When the full command runs anyway
 
@@ -77,7 +77,7 @@ A `verification.md` with zero fenced blocks, or no file at all, runs no suite.
 
 ## Let a focused run stand in for a full run
 
-A scope runs the full suite at two gates: the scope review's exit run and ship's base merge. A full run can take minutes, so superdev reuses a green result where the code a run exercises has not changed. This guide shows how to let it reuse more.
+On its local path, a scope runs the full suite at ship: on the head it merges, and again after a base merge. A full run can take minutes, so superdev reuses a green result where the code a run exercises has not changed. This guide shows how to let it reuse more.
 
 ### Why declare a complete selector
 
@@ -100,7 +100,7 @@ The focused command selects every test a changed path can affect.
 ### What changes once declared
 
 - **The carry.** A green suite record carries across a range of non-Markdown changes when a passing focused run on a clean tree at the tip named every changed path itself. A changed selector file, or a changed `verification.md`, always forces a full run, and so does any failed full run at the tip. A directory named in the focused run covers no file under it.
-- **Ship covers a late change.** When commits land after the review, such as a doc pass that changes more than Markdown, `/superdev:ship` runs the focused command over every path changed since the green record before it refuses. A pass merges with no full run and no second review. A fail records the suite red and points you to `/superdev:review <scope>`. The same run covers the tip after a base merge and before the push, and it needs a green record at an earlier commit than the tip.
+- **Ship covers a late change.** When commits land after the green record, such as a doc pass that changes more than Markdown, `/superdev:ship` runs the focused command over every path changed since that record before it runs the full suite. A pass merges with no full run and no second review. A fail records the suite red and points you to `/superdev:review <scope>`. The same run covers the tip after a base merge and before the push, and it needs a green record at an earlier commit than the tip.
 - **The recorded rerun.** When one full run fails on a single test file, the controller can record a rerun with `scope.js suite rerun <test-file> <triage-ref>`. The controller first files a triage record, an issue in the slice store that quotes the failure and gives the rerun its cited reason. The failed record then passes the gate once that file alone passes on a clean tree, and a focused run covering the whole range passes too. Only one full run at the tip may have failed, and a tip takes one rerun. The gate needs the base branch to judge the range.
 - **The control run's run line.** The fail-to-pass check runs the range's tests twice. Its first run, the control run, writes a `run` line to the run trace, like any observed test run, so the carry can count it as the focused run. Every `run` line ends with the directory the command ran in, relative to the tree root. The check reuses a control only from a `path` run made at the root, so a run from a subdirectory never stands in for it.
 
