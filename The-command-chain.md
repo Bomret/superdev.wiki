@@ -1,4 +1,3 @@
-
 A scope walks a chain of commands from its first slice to a closed anchor: `/superdev:implement`,
 `/superdev:review`, `/superdev:document`, `/superdev:submit-pr`, then `/superdev:ship`, `/superdev:verify-ship`,
 and `/superdev:wrap-up`. Each command reports and starts the next one in the same turn at its clean exit. This
@@ -15,7 +14,7 @@ through chains on from there, and one conversation runs a scope from implement t
 - **`/superdev:implement`** drives the plan's slices to merge as a dependency-ordered graph. Run handoff then
   runs no test suite: its handoff pass settles the `scope` criteria, writes the stage `merged`, and starts
   `/superdev:review`. The scopetree and the run lock stay standing.
-- **`/superdev:review`** in scope mode runs the focused command over the files the scope changed, dispatches
+- **`/superdev:review`** in scope mode runs no test at entry, dispatches
   `final-reviewer`, fixes what it finds, and on a clean verdict runs the full suite once, the scope's one
   full-suite run (**Review**). A green result writes `reviewed` and starts `/superdev:document`.
 - **`/superdev:document`** dispatches `doc-writer` over the scope's range and reader-tests the result with
