@@ -5,30 +5,48 @@ focused commands step by step.
 
 ## When a run runs your tests
 
-A run tests each slice where the slice is built and reviewed, and tests the integrated scope once, as a
-whole, in the review.
+A run tests each slice where the slice is built and reviewed, and takes the full-suite evidence for the
+integrated scope once, at ship, on the exact head it merges.
 
 - **Each slice.** The implementer runs each increment's one test file once, through `test path <file> -- <command>`.
   After the last commit, the focused command runs once over the slice's changed files, as the final GREEN and final check, before the fail-to-pass run. On a plan of more than three slices, the slice reviewer runs them again on
   its own. On a plan of three slices or fewer, the run builds each slice inline and runs its tests before it
   commits the slice. No slice runs the full suite. Every test run passes Bash's `timeout` at its ceiling, 600000 ms or the higher
   `BASH_MAX_TIMEOUT_MS`, and runs in the foreground. Only a run that can outlast that ceiling runs in the background.
-- **The scope review.** `/superdev:review` runs no test at entry: it reads only whether a recorded result covers the tip. It runs the full
-  command once at exit, over the integrated scope branch, on the tip the stage would advance on and never while a fix
-  cycle can still move that tip. That exit run is the scope's one full-suite run. It catches two
-  slices that each pass alone and break together, and a red result starts the review's fix loop.
+- **The scope review.** `/superdev:review` starts no full-suite run. At entry it reads two kinds of red
+  evidence: a red suite record at the tip or an ancestor of it, and a failed named CI check on the pull
+  request's head. Review raises that check only where the head is the tip or an ancestor of it. A later passing run
+  that covers the head closes it. Each one is a Critical finding in its fix list, and its fix cycles prove the repair with the
+  failed test files and the focused command.
 - **A base merge.** `/superdev:implement` brings your base branch into the scope branch before its first
-  slice and runs no suite: the review's exit run verifies that merge. `/superdev:ship` runs the full command,
-  or a configured whole-repo command in its place, once after a base merge that the recorded green result
-  does not already cover, and a red result merges nothing.
+  slice and runs no suite: ship's full-suite evidence covers that merge.
+- **Ship.** `/superdev:ship` takes the full-suite evidence for the head it merges. Where
+  `docs/agents/verification.md` lists named CI checks in its `## CI` section, every named check must read green
+  on that exact commit, and ship runs nothing locally. Otherwise ship runs the full command, or a configured
+  whole-repo command in its place, on that head, unless a recorded green result or the carry already covers it,
+  and a red result merges nothing.
 
 A slice that meets a failing test it did not cause names it and fixes nothing. The review's fix loop repairs
 it. A merge or pull you make yourself, outside a superdev run, runs no test command.
 
+### CI as the full suite
+
+Many repositories already run the whole suite in CI on every pull request. A local run then repeats that work,
+blocks the session, and cannot reach services, secrets, or platforms the machine lacks. Record the checks that
+together run the whole suite in a `## CI` section of `docs/agents/verification.md`, one name per list item in a
+backtick span, or `none`. `/superdev:setup` proposes the names the code host reports. A check you do not list
+counts for nothing, so a CI that runs only part of the suite records `none`.
+
+With named checks, ship reads the check status for the head it merges, through the code-host document's
+`## Check status` call, and `scope.js ci` judges it. Every named check green merges. A pending or missing check
+refuses, naming the commit, and you run ship again once CI has reported: superdev never waits on CI and never
+starts, re-runs, or cancels a CI run. A failed check refuses and points you to `/superdev:review <scope>`, which
+starts its fix loop from that failure.
+
 ### After the review
 
-`/superdev:review` records its full-suite result with the commit it ran on, and `/superdev:ship` merges only a
-tip that carries a green result. The documentation step commits after the review, so the tip moves past the
+`/superdev:ship` merges only a head whose full-suite evidence it read. On the local path that is a green suite
+record. The documentation step commits after the review, so the tip moves past the
 recorded commit. Documentation is not part of what your project ships, so superdev runs no test after the
 review to cover those commits: `/superdev:document` runs no test command.
 
@@ -43,16 +61,11 @@ A green result recorded on an earlier commit also covers the current tip when al
   prose, its timing command, or a fence's language tag keeps the carry. A refusal names the part that changed.
 - No test run recorded at the tip failed, and the latest one, if any, does not read `unknown`.
 
-`/superdev:ship`, `/superdev:submit-pr`, and `/superdev:review` ask `scope.js suite reusable` whether the tip
-carries a green result. A doc pass that touches anything else, such as a code comment or a test fixture, gets
-no carry. In a repository that declares a complete selector, ship then runs the focused command over every
-path changed since the green record. Without the declaration, ship refuses and points you to
-`/superdev:review <scope>`.
-
-Where no whole-repo command is configured, `/superdev:submit-pr` asks the same question of the tip before it
-asks its ship question, and runs no test. When ship would refuse the tip and no carry can help, submit-pr still opens the pull
-request, names the reason, and prints `/superdev:review <scope>` in place of ship, with no ship question. The review records the suite
-at the tip and then prints ship.
+On the local path, `/superdev:ship` asks `scope.js suite reusable` whether the tip carries a green result. A doc
+pass that touches anything else, such as a code comment or a test fixture, gets no carry. In a repository that
+declares a complete selector, ship then runs the focused command over every path changed since the green
+record. Where no record or carry covers the tip, ship runs the full suite on it before it merges.
+`/superdev:submit-pr` runs no test.
 
 ## Whether a new test can fail
 
