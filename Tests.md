@@ -1,3 +1,4 @@
+
 superdev writes tests on your behalf, one slice at a time, and runs your suite at fixed points of a scope run.
 This page covers when a run runs your tests, how superdev checks that a new test could fail, what keeps the
 suite cheap, and how to configure all of it. **Guide: Scope the test runs** covers configuring the full and
@@ -49,8 +50,8 @@ path changed since the green record. Without the declaration, ship refuses and p
 `/superdev:review <scope>`.
 
 Where no whole-repo command is configured, `/superdev:submit-pr` asks the same question of the tip before it
-offers ship, and runs no test. When ship would refuse the tip and no carry can help, submit-pr still opens the pull
-request, names the reason, and offers `/superdev:review <scope>` in place of ship. The review records the suite
+asks its ship question, and runs no test. When ship would refuse the tip and no carry can help, submit-pr still opens the pull
+request, names the reason, and prints `/superdev:review <scope>` in place of ship, with no ship question. The review records the suite
 at the tip and then prints ship.
 
 ## Whether a new test can fail
