@@ -69,6 +69,13 @@ merge. It refuses, naming the reason, when one of these holds:
   gives it nothing to cover.
 - An unresolved defect stands and you decline to merge with it standing.
 - The anchor lists a deploy target that `docs/agents/deployment.md`'s targets table lacks.
+- The pull request is a draft and `docs/agents/code-management.md` states no **Mark ready** call. The refusal
+  points you to `/superdev:setup`, whose re-run offers the call.
+
+The code-host seeds open pull requests as drafts, and a host refuses to merge a draft. Calling ship is your
+consent to merge, so ship marks a draft pull request ready through the document's **Mark ready** call
+(`gh pr ready` on GitHub, `tea pr edit --ready` on Forgejo) and then merges, with no second instruction. A
+Mark ready call that fails merges nothing, and ship reports whether the pull request is still a draft.
 
 When base has moved since the last green result, ship merges base into the scope branch. It tries the
 same focused run over the merged tip first, and runs the full suite once only when that run does not cover it.
