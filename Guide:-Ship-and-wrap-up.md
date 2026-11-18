@@ -1,13 +1,15 @@
 
 This guide covers the tail of a superdev run: from a reviewed and documented scope branch to a closed
-scope anchor. Four commands take it there. `/superdev:submit-pr` opens the pull request and ends the
-automated chain. `/superdev:ship` merges the pull request. `/superdev:verify-ship` settles the criteria
-that only a deployed system can show. `/superdev:wrap-up` closes the anchor and takes the run down.
+scope anchor. Four commands take it there. `/superdev:submit-pr` opens the pull request. An unattended chain
+ends there. An attended chain continues on your yes to submit-pr's ship question. `/superdev:ship` merges the
+pull request. `/superdev:verify-ship` settles the criteria that only a deployed system can show.
+`/superdev:wrap-up` closes the anchor and takes the run down.
 
-Of the four tail commands, only `/superdev:submit-pr` accepts `--unattended`, and `/superdev:ship` refuses it. Each of the other three
-starts only when you typed the command, asked for it, or agreed to an offer. `/superdev:wrap-up` also starts
-when `/superdev:verify-ship` settles every criterion. No unattended run performs any
-of the three. **The command chain** covers the offer.
+Of the four tail commands, only `/superdev:submit-pr` accepts `--unattended`, and `/superdev:ship` refuses it.
+The other three are ship, verify-ship, and wrap-up. Each starts only when you typed the command, asked for it,
+or the command before it started it. Ship starts on your yes to submit-pr's ship question. Verify-ship and
+wrap-up start on ship's routes. `/superdev:wrap-up` also starts when `/superdev:verify-ship` settles every
+criterion. No unattended run performs any of these three. **The command chain** covers the chain start.
 **Guide: Deploy after the merge** covers what `/superdev:ship` does after the merge.
 
 ## The stages
@@ -44,9 +46,9 @@ record the run left: `## Whole-repo run`, `## Degraded passes`, `## Unresolved d
 verification ceiling as a checkbox. The pull request's number lands in the ledger the moment it opens.
 
 The run stays standing: the scope checkout, the slice checkouts, the run lock, and the open anchor all
-remain. It asks whether to start `/superdev:ship <scope>` now, and prints the command when you decline.
-The pull request is not reviewed yet at that point: a yes merges it now, exactly as typing the command
-does, so review it first and answer then. You can still fix a submitted scope:
+remain. It asks one question: ship it now? The question names the pull request and says nobody has reviewed it.
+A yes merges it now through `/superdev:ship`, exactly as typing the command does, so review it first and
+answer then. Any other answer prints `/superdev:ship <scope>` for later. An unattended run asks no ship question. You can still fix a submitted scope:
 `/superdev:review <scope>` re-runs the review and records a fresh suite result for the tip you land.
 
 ## Merge the pull request
@@ -94,20 +96,15 @@ while a criterion is left to verify, and `/superdev:wrap-up <scope>` when nothin
 
 ### Continue from ship
 
-Ship offers the next command its `### Next` block prints at every route and every refusal that block allows,
-as every chain command does: `/superdev:verify-ship` while a criterion is left to verify, `/superdev:wrap-up`
-when none is, `/superdev:plan` when a criterion needs a repair, and the command a refusal names. No skill adds an
-offer condition of its own (ADR 0223). A block that carries a `Blocked:` line, or a `First:` line naming a step
-only you can take, such as a deploy you have not confirmed, makes no offer.
-
-- **In the Claude desktop app**, the offer is a New task card. **Start** runs the command in a new session with a
-  fresh context, and **Do it here** runs it in this conversation.
-- **In the terminal**, ship asks one question. **Stop** prints the command, and **Start** runs it now.
+Ship starts `/superdev:verify-ship` while a criterion is left to verify, and `/superdev:wrap-up` when none is, in
+the same turn. Its other routes print their command and start nothing: `/superdev:plan` when a criterion needs a
+repair, a re-verify, and the command a refusal names. A block that carries a `Blocked:` line, or a `First:` line
+naming a step only you can take, such as a deploy you have not confirmed, starts nothing either.
 
 A started command runs exactly as if you had typed it: each refusal and each question it has still reaches you.
 A started verify-ship starts wrap-up itself once every criterion is settled (**Settle the open criteria**
 below). When staged knowledge-base pages wait, the message names them, and the `### Next` block carries
-`/superdev:publish-kb <scope>` on its `Or:` line, as an alternative the offer does not start.
+`/superdev:publish-kb <scope>` on its `Or:` line, as an alternative nothing starts.
 
 ## Settle the open criteria
 
@@ -131,12 +128,12 @@ safe to run again.
 Once every line is settled, it prints its summary and starts `/superdev:wrap-up <scope>` in the same turn,
 with no question. Starting verify-ship is the consent to close a scope whose criteria all hold, and wrap-up
 keeps every check and every question it has when you type it. Wrap-up's last message ends the run: it names
-the staged knowledge-base pages and offers the next command. Verify-ship starts no wrap-up in these cases:
+the staged knowledge-base pages and prints the next command. Verify-ship starts no wrap-up in these cases:
 
 - A line waits on a hand-sync of the anchor's criterion text. Verify-ship names the line and prints
   `/superdev:wrap-up <scope>` as the command to run after the hand-sync.
-- Verify-ship could not read the anchor's criteria. It prints `/superdev:wrap-up <scope>` and offers it.
-- The start of wrap-up is refused or fails. Verify-ship prints `/superdev:wrap-up <scope>` and offers it.
+- Verify-ship could not read the anchor's criteria. It prints `/superdev:wrap-up <scope>`.
+- The start of wrap-up is refused or fails. Verify-ship prints `/superdev:wrap-up <scope>`.
 - A line is still open. Verification can take several passes, so verify-ship prints its next command
   instead.
 
@@ -182,7 +179,7 @@ After a successful close it removes the scope checkout, the slice checkouts, any
 and the run lock. It keeps the rest of the run root as the paper trail, and it keeps
 `.superdev/kb-pending/<scope>/`. It never deletes the scope branch: the `scope-prune` hook removes that
 branch with the run root later. The stage becomes `closed`. When staged knowledge-base pages wait, the
-command it prints is `/superdev:publish-kb <scope>`, and an attended run asks whether to start it.
+command it prints is `/superdev:publish-kb <scope>`.
 
 ## If you merged by hand
 
