@@ -43,8 +43,7 @@ the remote base into the scope branch before its first slice:
 4. It merges the fetched commit into the scope branch, in the scopetree, and records the fetched commit in the
    ledger.
 
-The run runs no test suite here. The scope review's focused entry run usually shows a test the base broke, and
-its exit run tests the merged base with every slice (**Tests**). A slice that meets such a failure names it and
+The run runs no test suite here. The scope review's exit run tests the merged base with every slice, and shows a test the base broke (**Tests**). A slice that meets such a failure names it and
 does not fix it.
 
 **Why the run records the fetched commit.** Review, the doc pass, and run handoff look at this scope's own
