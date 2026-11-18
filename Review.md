@@ -16,7 +16,7 @@ the fix cycle's range.
 
 `/superdev:review` on a live scope checks the integrated scope branch against the run's Definition of Done.
 
-- **Entry.** It runs the focused command over the files the scope changed. A red result is a Critical finding.
+- **Entry.** It runs no test. It reads whether a recorded suite result already covers the scope branch's tip and hands `final-reviewer` that outcome, or the reason no run covers it. The full suite starts at the exit alone, because the tip can still move in a fix cycle and an entry run would be repeated (ADR 0253).
 - **The reviewer.** It dispatches `final-reviewer` with the anchor's title and the path to `dod.md`. The
   reviewer derives acceptance criteria from the title before it reads the plan's (**Planning a feature**),
   returns a verdict for every criterion (holds, broken, ceiling, or doc pass), and reviews the code
