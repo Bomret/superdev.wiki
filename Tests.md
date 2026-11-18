@@ -1,4 +1,3 @@
-
 superdev writes tests on your behalf, one slice at a time, and runs your suite at fixed points of a scope run.
 This page covers when a run runs your tests, how superdev checks that a new test could fail, what keeps the
 suite cheap, and how to configure all of it. **Guide: Scope the test runs** covers configuring the full and
@@ -14,8 +13,9 @@ whole, in the review.
   its own. On a plan of three slices or fewer, the run builds each slice inline and runs its tests before it
   commits the slice. No slice runs the full suite. Every test run passes Bash's `timeout` at its ceiling, 600000 ms or the higher
   `BASH_MAX_TIMEOUT_MS`, and runs in the foreground. Only a run that can outlast that ceiling runs in the background.
-- **The scope review.** `/superdev:review` runs the focused command at entry, and the full command once at
-  exit, over the integrated scope branch. That exit run is the scope's one full-suite run. It catches two
+- **The scope review.** `/superdev:review` runs no test at entry: it reads only whether a recorded result covers the tip. It runs the full
+  command once at exit, over the integrated scope branch, on the tip the stage would advance on and never while a fix
+  cycle can still move that tip. That exit run is the scope's one full-suite run. It catches two
   slices that each pass alone and break together, and a red result starts the review's fix loop.
 - **A base merge.** `/superdev:implement` brings your base branch into the scope branch before its first
   slice and runs no suite: the review's exit run verifies that merge. `/superdev:ship` runs the full command,
