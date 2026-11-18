@@ -8,8 +8,8 @@ focused commands step by step.
 A run tests each slice where the slice is built and reviewed, and tests the integrated scope once, as a
 whole, in the review.
 
-- **Each slice.** The implementer runs each test-first step's own test files directly, then the focused command
-  once over the slice's changed files, after the commit and before the fail-to-pass run. On a plan of more than three slices, the slice reviewer runs them again on
+- **Each slice.** The implementer runs each increment's one test file once, through `test path <file> -- <command>`.
+  After the last commit, the focused command runs once over the slice's changed files, as the final GREEN and final check, before the fail-to-pass run. On a plan of more than three slices, the slice reviewer runs them again on
   its own. On a plan of three slices or fewer, the run builds each slice inline and runs its tests before it
   commits the slice. No slice runs the full suite. Every test run passes Bash's `timeout` at its ceiling, 600000 ms or the higher
   `BASH_MAX_TIMEOUT_MS`, and runs in the foreground. Only a run that can outlast that ceiling runs in the background.
@@ -81,6 +81,15 @@ The outcome comes from both runs:
 
 The verb reads exit statuses only, removes its worktree when it ends, and never touches your working tree.
 Inside a run it appends one `fail-to-pass` line to the run trace. That line counts as no test run.
+
+**Settled from the trace.** Inside a run, the verb first reads the run trace. A test-first step already records a
+failing run of each test file before the change and a passing run after it, and that is the evidence the two
+runs would produce. The verb settles with no run, no worktree, and no prepare command when, for every test
+file the range changes, the range's slice shows this sequence after that file's last edit: a failing run that
+names the file alone, then an edit outside the test paths, then a passing run that names the file, made after
+the last such edit at the range's tip on a clean tree. Only runs made at the tree root count. The outcome line
+then reads `fail-to-pass` with the reason `settled-from-trace`. A trace that holds no such sequence, and any
+run outside a run root, takes the two runs above.
 
 ### The findings it raises
 
