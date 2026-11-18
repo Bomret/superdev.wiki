@@ -16,7 +16,7 @@ the fix cycle's range.
 
 `/superdev:review` on a live scope checks the integrated scope branch against the run's Definition of Done.
 
-- **Entry.** It runs no test. It reads whether a recorded suite result already covers the scope branch's tip and hands `final-reviewer` that outcome, or the reason no run covers it. The full suite starts at the exit alone, because the tip can still move in a fix cycle and an entry run would be repeated (ADR 0253).
+- **Entry.** It runs no test, and it starts no full-suite run anywhere: `/superdev:ship` takes the full-suite evidence, from the named CI checks or a local run (**Tests**). It reads red evidence instead: a red suite record at the tip or an ancestor of it, naming its commit and failing test files, and, where `docs/agents/verification.md` names CI checks and a pull request is open, a failed named check on that pull request's head, with its link and the commit it ran on. Review raises that check only where the head is the tip or an ancestor of it, and a later passing run that covers it closes it. Each red is a Critical finding in the fix list, even when the reviewer finds nothing else. A CI read that fails prints one unreadable line, and the review continues.
 - **The reviewer.** It dispatches `final-reviewer` with the anchor's title and the path to `dod.md`. The
   reviewer derives acceptance criteria from the title before it reads the plan's (**Planning a feature**),
   returns a verdict for every criterion (holds, broken, ceiling, or doc pass), and reviews the code
@@ -114,15 +114,15 @@ into agreement and reports what it checked and changed. The `AGENTS.md` files an
 reported unedited, because the doc pass owns them. The controller greps for the rule's key phrase in its old and
 new wording, and sends back a report that missed a hit.
 
-**The exit run.** When the verdict first comes back clean, the full suite runs once: the scope's one full-suite
-run, and the gate the stage advances on. A red result is a Critical finding again and opens a cycle that counts
-toward the cap.
+**Red evidence closes on the cycle's own runs.** A cycle that fixes red evidence proves it with a passing run of
+the failed test files, or the focused command over its range, and the report says ship takes the full-suite
+evidence again. No fix cycle and no clean verdict starts a full-suite run.
 
 **The cap is three cycles.** A clean verdict ends the loop, and a finding still standing becomes a follow-up,
 never a fourth cycle, attended or unattended: every cap a runner can suspend by judging the rest cheap is no
 cap. At the cap, a remainder of only Minor findings advances the stage, and so does a remainder whose only
 Critical or Important findings are Missing RED, Pass-to-pass, or Missing fail-to-pass run, each named in the
-report. Any other remaining Critical or Important finding, broken criterion, or red suite stops the run with an
+report. Any other remaining Critical or Important finding, broken criterion, or red evidence stops the run with an
 unresolved defect (below). Its last message prints `Blocked:` with `/superdev:review <scope-slug>`, the command
 that resumes it.
 
@@ -217,7 +217,7 @@ a flaky test in untouched code. Gating a merge on a defect the scope never touch
 takes it. The controller writes a triage record the moment it meets one, never at a handoff, so a run that
 blocks or is abandoned has already recorded it. The record is the only artifact, it carries no severity and
 holds no stage, and capture reads before it writes, so one defect met many times is one record. A failing test
-in the suite run is no observation: it is a Critical finding and joins the fix list.
+in red evidence is no observation: it is a Critical finding and joins the fix list.
 
 ### Defects left standing
 
@@ -240,8 +240,8 @@ line.
 standing; unattended, it refuses. `/superdev:ship` asks the same once before it merges. The pull-request body
 carries the entries under their own heading, apart from `## Degraded passes`.
 
-A run that comes back, fixes the defect, and gets a clean verdict with a green suite clears every entry at once,
-because that run re-verifies the whole scope. A blocked slice is no unresolved defect: its `blocked` status in the
+A run that comes back, fixes the defect, and gets a clean verdict clears every entry at once,
+because that review re-verifies the whole scope. A blocked slice is no unresolved defect: its `blocked` status in the
 ledger's slice table is its record.
 
 ### Drift no review reaches
