@@ -51,6 +51,12 @@ no test command.
 
 ### On a live scope run
 
+**A scope that changes only tests skips the pass.** Two things must hold. Every path the scope changes is a test path, per
+`## Test paths` in `docs/agents/verification.md`. The run root's `dod.md` holds no `docs`-tagged line. An empty range is no
+test-only scope. The command then dispatches no writer and no reader, stages no knowledge-base page, and says in one line
+why it skipped. It still writes the stage, which records the stage and clears the docs step. A scope with a `docs`-tagged
+line, or any non-test path, runs the pass.
+
 On a live run, the command commits in the scope checkout and moves the run's stage: `reviewed` becomes
 `documented`, and a run with no review recorded becomes `documented-unreviewed`. It re-checks the Definition
 of Done ticks its own commits could touch, and settles the `docs` criteria (**Definition of Done and
