@@ -98,15 +98,18 @@ broken is a Critical finding, and the controller unticks it with a note before a
 
 ### On the scope
 
-An attended review reports first, then asks once: fix every finding, fix only the Critical and Important
-findings, or fix none. Fix every finding includes the warranted cuts. When the findings include an unmet
-criterion, the same question offers to accept it as unmet with your reason. An unattended review fixes every
-finding without asking.
+A scope review reports first, then fixes every finding it lists without asking whether to: Critical,
+Important, and Minor findings, warranted cuts, and red evidence. A Minor-only verdict runs a warm cycle under
+the same 3-cycle cap. The one question an attended review asks comes before its first fix dispatch, once per
+broken Definition-of-Done criterion: fix it, or accept it as unmet with your reason. An accepted criterion
+carries an `accepted:` note with that reason and leaves the fix list. An unattended review never offers to
+accept a criterion. A review whose only standing findings are unclosable or deferred asks nothing and takes
+the early escape. To keep a finding unfixed, stop the run.
 
 Each cycle dispatches one implementer with the complete list. A finding that names failing behavior gets a RED
 test that reproduces it first, and a finding whose cause is not yet established runs the diagnosis loop first.
 A finding that names none, such as naming, takes no RED test and is verified by reading. Inside a cycle only the
-focused command runs, plus a fail-to-pass run where the cycle's commits change a test file and another file.
+focused command runs, named by the cycle's base (`scope.js test focused --since <cycle-base>`), plus a fail-to-pass run where the cycle's commits change a test file and another file.
 
 Every fix dispatch asks the implementer to find each **sibling surface**: another place in its checkout that
 states the rule the fix changes, such as a reference, a glossary entry, a comment, or a test. It brings each
@@ -226,8 +229,7 @@ or a pass that could not reach what it needed. `**Unresolved:**` says whether th
 run found in your code and left standing.
 
 A command writes an unresolved entry where the run gives up, never where the defect first appears: the fix loop
-reaches its cap with a blocking finding, you decline a fix the review offered, or an unattended run blocks at
-the cap. A defect found and then fixed leaves no trace. `/superdev:status` shows the entry as an `unresolved:`
+reaches its cap with a blocking finding, or an unattended run blocks at the cap. A defect found and then fixed leaves no trace. `/superdev:status` shows the entry as an `unresolved:`
 line.
 
 ```markdown
