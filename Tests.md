@@ -115,12 +115,16 @@ lite tier before a `behavior` slice is recorded as merged, and after each fix cy
 change that touches only test files, or whose test-file changes are all deletions, has nothing to judge: the
 verb refuses the range, and no finding follows.
 
-The reviewer that reads the trace next applies two Important findings:
+The reviewer gets each range's mechanical verdict from one read-only call, `scope.js fail-to-pass-check`. It reads the
+run trace and the range's commits and prints one of `fail-to-pass`, `pass-to-pass`, `closed`, `unknown`, `missing`,
+`test-only`, or `no-test-change`. The reviewer keeps the judgments no verb can make: whether the recorded command runs
+every test file the change adds or modifies, and whether a change read as `test-only` or `no-test-change` adds
+behavior. It applies two Important findings:
 
 - **Pass-to-pass.** The latest outcome reads `pass-to-pass`. Strengthening the test closes it once a
   `fail-to-pass` outcome over the change's whole range is recorded.
 - **Missing fail-to-pass run.** The change touches a test file and another file, and the trace holds no
-  outcome over its range. The controller answers it by running the verb itself.
+  outcome over its range, or a change outside the test files adds behavior that no outcome covers. The controller answers it by running the verb itself.
 
 Both take the 3-cycle fix cap. At the cap, a remainder of only these findings proceeds, and the final report
 names each one. Beside a Critical or Important finding of another kind, they block.
