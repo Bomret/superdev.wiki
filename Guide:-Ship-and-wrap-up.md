@@ -89,7 +89,8 @@ it pushes the merged tip and refuses as pending, naming the new commit: CI has n
 tries the focused run over the paths changed since the last green result first, and runs the full suite once only when that run does not
 cover it.
 A failing focused run is the red result, and ship runs no rerun for it. A conflict or a red result merges nothing, and you resolve it through
-`/superdev:review <scope>`.
+`/superdev:review <scope>`. That review merges base into the scope branch at `submitted` as well, resolves the conflict,
+and has the resolution re-reviewed. It pushes nothing: the merged tip stays local until ship pushes it.
 
 On the local path, ship pushes the tip to the pull request only when the tip carries a green record, or the same
 focused run covers it, so an untested tip never reaches the host. With named CI checks, a local tip that differs
@@ -199,6 +200,7 @@ merged head is not a commit the green suite record covers. It then applies the d
 When the ledger carries no pull request number, ship cannot tell a never-opened pull request from one
 merged by hand. It names both cases and stops. Find the number on the host, record it with
 `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" pr set <n> --root <run-root>`, and run ship again.
+
 
 
 
