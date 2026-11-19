@@ -9,7 +9,9 @@ A run tests each slice where the slice is built and reviewed, and takes the full
 integrated scope once, at ship, on the exact head it merges.
 
 - **Each slice.** The implementer runs each increment's one test file once, through `test path <file> -- <command>`.
-  After the last commit, the focused command runs once over the slice's changed files, as the final GREEN and final check, before the fail-to-pass run. On a plan of more than three slices, the slice reviewer runs them again on
+  After the last commit, the focused command runs once over the slice's changed files, as the final GREEN and final check.
+  The loop names the slice base as a ref, `scope.js test focused --since <ref>`, and the verb takes the paths from git:
+  committed and uncommitted changes plus untracked files git does not ignore. It runs before the fail-to-pass run. On a plan of more than three slices, the slice reviewer runs them again on
   its own. On a plan of three slices or fewer, the run builds each slice inline and runs its tests before it
   commits the slice. No slice runs the full suite. Every test run passes Bash's `timeout` at its ceiling, 600000 ms or the higher
   `BASH_MAX_TIMEOUT_MS`, and runs in the foreground. Only a run that can outlast that ceiling runs in the background.
