@@ -10,7 +10,10 @@ The command is a controller: it reads the configuration, picks the mode, dispatc
 
 - **`doc-writer`** performs the documentation pass that `references/doc-pass.md` states. It rewrites the
   `AGENTS.md` hierarchy and the top-level docs the change touched, deletes stale text, and performs the
-  knowledge-base pass. It commits on the current branch and never pushes, merges, or rebases.
+  knowledge-base pass. Over a range, it also brings the comments and docstrings of the non-Markdown files the
+  range changes into agreement with the code. It rewrites comment text only and never a code token, and names a
+  stale comment in a file outside the range in its report, unedited. It commits on the current branch and never
+  pushes, merges, or rebases.
 - **`doc-reader`** reads the docs cold. It receives the file list, the path of
   `docs/agents/documentation.md`, a commit range, and the tree to check against, and no narrative of the
   work. It verifies every checkable claim against the repository, reports what fails, and changes nothing.
@@ -70,7 +73,7 @@ run, which extends what the inline pass wrote and names the docs it judged curre
 them all. The full tier keeps its dispatched writer only, because its slices are built in parallel worktrees
 and their doc edits would collide on shared files such as the root `AGENTS.md`.
 
-The command writes no code and no tests, never writes to a remote knowledge base, and never loops the reader
+The command changes no code token and no test, never writes to a remote knowledge base, and never loops the reader
 past one fix round. Without `docs/agents/documentation.md` and `docs/agents/knowledge-base.md`, it suggests
 `/superdev:setup` and stops.
 
