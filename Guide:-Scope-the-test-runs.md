@@ -34,10 +34,10 @@ Two optional sections follow the same rule, each holding one command in a backti
 
 Every step inside the loop runs the focused command, except a test-first step's own test-file run. Each caller builds its own changed-path set:
 
-- The implementer's test-driven loop, and the lite tier's inline loop: a failing-test or passing-test step runs the test files that hold the tests it works on directly, through `scope.js test path <file>... -- <command>`. The focused command runs once, over the slice base against the working tree, after the commit and before the fail-to-pass run. A step that works on no test file runs over that whole set too, and a focused command with no `{paths}` runs unchanged. A step therefore pays only for the suites it works on.
+- The implementer's test-driven loop, and the lite tier's inline loop: a failing-test or passing-test step runs the test files that hold the tests it works on directly, through `scope.js test path <file>... -- <command>`. The focused command runs once, over the slice base against the working tree, after the commit and before the fail-to-pass run, as `scope.js test focused --since <slice base>`. The verb takes the changed paths from git, so the loop builds no path list in the shell, and it refuses an empty set instead of running the full command. Where the focused fence repeats the full fence, `scope.js test path --since <ref> -- <command>` runs the changed test files that still exist. A step that works on no test file runs over that whole set too, and a focused command with no `{paths}` runs unchanged. A step therefore pays only for the suites it works on.
 - The slice reviewer's independent re-run: the slice branch against the scope branch, on a re-review too.
-- The documentation step: none. It runs no test command. The suite record carries across Markdown-only doc commits, so `/superdev:ship` needs no second full run (**Tests**).
-- A fix loop cycle: the commits that cycle's implementer landed.
+- The documentation step: none. It runs no test command, also where it rewrites comments in code files. `/superdev:ship` takes the full-suite evidence on the head it merges (**Tests**).
+- A fix loop cycle: the commits that cycle's implementer landed, named by the cycle's base as `--since <cycle-base>`.
 - A fail-to-pass run: every path the change touched, in both of its runs. It uses the focused command where
   that command carries `{paths}`, and the full command otherwise. It is no suite run and records no suite
   result (**Tests**).
