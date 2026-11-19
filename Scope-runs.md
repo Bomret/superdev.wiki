@@ -146,8 +146,12 @@ One line per event, each naming its slice, or `scope`, and its agent:
 - **Ledger writes** by `scope.js`, among them the **step**: the chain command a scope has started and not completed.
   The stage names the last completed step, so a scope under review reads stage `merged`, step `review`.
 
-The slice review reads the trace: a Missing RED step, a `pass-to-pass` outcome, and a change with no fail-to-pass
-outcome are Important findings, and only `edit` lines count as a slice's changes. On the full tier, the scope review
+The slice review reads the trace through read-only `scope.js` verbs, so no reviewer filters it by hand.
+`scope.js windows --slice <id>` lists each run of an implementer dispatch as a **window**, bounded by the trace's own
+line order. `scope.js trace` takes `--slice`, `--kind`, `--window`, and `--last` and prints only the lines a check
+needs, each exactly as recorded. A Missing RED step, a `pass-to-pass` outcome, and a change with no fail-to-pass
+outcome are Important findings. `scope.js fail-to-pass-check` grades a change from the trace and its commits, so a
+write a shell command made counts as a change too. On the full tier, the scope review
 checks that every merged slice had a slice review that ended after its last implementation. A green full-suite record
 is reused only where the latest run at that commit passed. The trace records no review verdict.
 
