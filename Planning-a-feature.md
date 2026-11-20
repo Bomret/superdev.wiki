@@ -127,7 +127,8 @@ parts do not connect.
 
 **The slice readiness check.** After the slices are drafted and before plan shows you the breakdown, plan
 dispatches `slice-readiness-reviewer` on `opus`. It hands the agent the drafted Definition of Done, a draft of
-the slices, and the scope branch's code, and none of the interview. The agent reads the slices as the
+the slices, and the scope branch's code, and none of the interview. Before any run is open, no scope branch exists yet, so it reads
+the base branch the scope branch will be cut from. The agent reads the slices as the
 implementer who must build them, and reports:
 
 - an open decision that changes what a slice's acceptance observes or what another slice or a consumer relies
@@ -138,7 +139,9 @@ implementer who must build them, and reports:
 - a slice that three or more other slices depend on directly, as a split candidate.
 
 Plan settles every finding by editing the slice, or asks you one interview question when the finding is a
-real open design decision. Under `--unattended` that question blocks the run. The breakdown shows the
+real open design decision. Under `--unattended` that question blocks the run. A finding the repository shows
+wrong, such as a contradicted name the code shows right, is rejected with a reason drawn from the repository,
+and the breakdown shows it as `rejected: <reason>`. The breakdown shows the
 paraphrase and each settlement, so one approval covers both. A slice split, merged, added, dropped, or given
 new dependencies is checked again before you approve. It runs on every plan: new, append, or repair, a
 single-slice plan included. An append checks its new slices against the amended Definition of Done, with the
@@ -149,7 +152,8 @@ toward, brainstorm dispatches `intent-challenger` on `opus` with the file's path
 **false compromise** is a trade-off the direction accepts as unavoidable where a known pattern removes it: the
 finding names the two parameters in conflict, the pattern, and the operational cost it adds. A fundamental
 limit of the system is never one. **Migration and rollback** covers existing data, existing consumers, and a
-rollback partway through the change. A lens that finds nothing says so in its own words. Each finding is
+rollback partway through the change. A lens that finds nothing says so in its own words. Brainstorm compares the
+agent's paraphrase with the intent: a paraphrase that misstates the direction is a finding too. Each finding is
 written into the intent's still-open decisions, so plan sees it, and the brainstorm report names the outcome. A direction
 changed after the challenge, or a resumed draft, is challenged again before the intent is ready.
 
@@ -274,6 +278,7 @@ shows every shipped scope with a criterion observed false. The repair is an ordi
 anchor, label (`fix/<scope>-repair` by default), branch, and Definition of Done, linked back by a
 `**Repairs:** #<original anchor>` line. It changes nothing on the original. Once the repair is wrapped up, run
 `/superdev:verify-ship` on the original, which ticks the criterion that now holds.
+
 
 
 
