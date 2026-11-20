@@ -1,7 +1,7 @@
 
 `/superdev:plan` turns an intent into a Definition of Done and a set of vertical slices in your slice store.
 **Guide: Plan a feature** walks through a run. This page explains what the interview does along the way: how
-it asks, the criteria every plan carries, the reviewer's own criteria, the design sketch and the epic's
+it asks, the criteria every plan carries, the reviewer's own criteria, the fresh-context reads of the slices and of a brainstorm's direction, the design sketch and the epic's
 visuals, the records a plan reads and writes, the invariant register, and how a repair is planned.
 
 ## How the interview asks
@@ -116,6 +116,47 @@ the code fails becomes a deferred finding with a triage record (**Review**).
 
 **The ceiling note** is one advisory observation, written only when the review found nothing Critical or
 Important: one satisfied criterion, quoted, met only shallowly, with a concrete consequence. It never blocks.
+
+## Fresh-context reads
+
+The conversation that settles a design also writes its slices, so it reads them with every assumption it made.
+Two read-only agents read the work without that conversation and report what it leaves open (ADR 0265). Each
+opens with a **paraphrase**: what the text proposes and how the existing system works according to it. A
+section the agent cannot paraphrase is a finding, which catches a text whose terms are all defined but whose
+parts do not connect.
+
+**The slice readiness check.** After the slices are drafted and before plan shows you the breakdown, plan
+dispatches `slice-readiness-reviewer` on `opus`. It hands the agent the drafted Definition of Done, a draft of
+the slices, and the scope branch's code, and none of the interview. The agent reads the slices as the
+implementer who must build them, and reports:
+
+- an open decision that changes what a slice's acceptance observes or what another slice or a consumer relies
+  on, such as a named interface or which slice owns a shared file. How to build a slice stays the
+  implementer's choice, and is not reported;
+- an interface or file a slice names that the code contradicts, unless a slice of the same plan creates it;
+- an acceptance line two careful readers would verify differently;
+- a slice that three or more other slices depend on directly, as a split candidate.
+
+Plan settles every finding by editing the slice, or asks you one interview question when the finding is a
+real open design decision. Under `--unattended` that question blocks the run. The breakdown shows the
+paraphrase and each settlement, so one approval covers both. A slice split, merged, added, dropped, or given
+new dependencies is checked again before you approve. It runs on every plan: new, append, or repair, a
+single-slice plan included. An append checks its new slices against the amended Definition of Done, with the
+existing slices in view.
+
+**The intent challenge.** In `/superdev:brainstorm`, once the intent file states the direction you lean
+toward, brainstorm dispatches `intent-challenger` on `opus` with the file's path. It applies two lenses. A
+**false compromise** is a trade-off the direction accepts as unavoidable where a known pattern removes it: the
+finding names the two parameters in conflict, the pattern, and the operational cost it adds. A fundamental
+limit of the system is never one. **Migration and rollback** covers existing data, existing consumers, and a
+rollback partway through the change. A lens that finds nothing says so in its own words. Each finding is
+written into the intent's still-open decisions, so plan sees it, and the brainstorm report names the outcome. A direction
+changed after the challenge, or a resumed draft, is challenged again before the intent is ready.
+
+**A check that does not run.** Either agent is dispatched once more when it returns no result, or a reply
+without its paraphrase. A second failure shows as `not run` with its reason: `readiness check: not run` in the
+breakdown, or in the brainstorm report. The command never applies the lens itself, because the conversation
+that wrote the text is the context the agent exists to exclude.
 
 ## Seeing the design
 
@@ -233,5 +274,6 @@ shows every shipped scope with a criterion observed false. The repair is an ordi
 anchor, label (`fix/<scope>-repair` by default), branch, and Definition of Done, linked back by a
 `**Repairs:** #<original anchor>` line. It changes nothing on the original. Once the repair is wrapped up, run
 `/superdev:verify-ship` on the original, which ticks the criterion that now holds.
+
 
 
