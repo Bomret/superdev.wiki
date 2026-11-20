@@ -92,6 +92,14 @@ each outcome. The order is enforced by prose alone, and superdev measures no pro
 dispatch, the controller reviews the slice inline, which is not blind but keeps the dependency check and the
 one-way rule.
 
+**A check that claims more than it exercises.** A test or a drift check can pass and still prove less than its
+name, its assertion message, or the criterion it is cited for. A check named "rejects every malformed header"
+that feeds one header missing its colon is the case. The slice reviewer and the scope reviewer both apply this
+smell from the review checklist: they reconstruct the input the check feeds and the property it asserts, state
+both, and compare them with the claim. A check that passes whatever the code does is a tautological test
+instead, and a finding names one of the two. Neither applies to a check that two sources agree, or to a pin on
+text that only a person or a model reads. The test audit does not apply this smell.
+
 **Severities.** Findings are sorted into Critical, Important, and Minor. A criterion the scope reviewer calls
 broken is a Critical finding, and the controller unticks it with a note before anything is fixed.
 
@@ -256,4 +264,5 @@ owning place, and other documents link there. `/superdev:document audit` reads t
 `unverified:`. In the superdev repository itself, the maintainer-only `drift-check` runs under
 `node scripts/run-tests.js`: it checks mechanical facts, such as a link that resolves or an ADR number that is
 unique, and fails on forbidden forms in shipped prose, never on how a clause is worded (ADR 0153).
+
 
