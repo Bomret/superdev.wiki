@@ -63,6 +63,10 @@ reports the stage of every run. A command finds its scopetree from disk and read
   no slicetrees, no parallel workers, and no per-slice review. It performs the doc pass inline before it hands
   off.
 
+On a feature whose change type is `fix`, each `behavior` slice starts at the diagnosis loop before its first
+failing test, whether the full tier's `implementer` or the lite controller builds it. A `docs` or `mechanical`
+slice skips the loop. Each builder reads the change type from the scope branch the ledger records.
+
 The scope review always dispatches `final-reviewer`. Its over-engineering pass runs on the entry review, except on
 a full-tier scope whose every slice is `behavior`, where each slice already had one. The `simplicity-reviewer`
 reads a diff for unnecessary complexity only: what to delete, what the standard library or the platform already
