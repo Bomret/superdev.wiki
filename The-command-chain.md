@@ -14,17 +14,20 @@ through chains on from there, and one conversation runs a scope from implement t
 - **`/superdev:implement`** drives the plan's slices to merge as a dependency-ordered graph. Run handoff then
   runs no test suite: its handoff pass settles the `scope` criteria, writes the stage `merged`, and starts
   `/superdev:review`. The scopetree and the run lock stay standing.
-- **`/superdev:review`** in scope mode runs no test at entry, dispatches
-  `final-reviewer`, fixes what it finds, and on a clean verdict runs the full suite once, the scope's one
-  full-suite run (**Review**). A green result writes `reviewed` and starts `/superdev:document`.
+- **`/superdev:review`** in scope mode dispatches `final-reviewer`, fixes what it finds, and runs no full-suite
+  run. A red local suite record, or a failed named CI check on the pull request's head, counts as a Critical
+  finding at entry (**Review**). A clean verdict writes `reviewed` and starts `/superdev:document`.
 - **`/superdev:document`** dispatches `doc-writer` over the scope's range and reader-tests the result with
   `doc-reader`, with one fix round (**Documentation and knowledge base**). It writes `documented` and starts
   `/superdev:submit-pr`.
 - **`/superdev:submit-pr`** gates on the stage, asks once about a step that has not run or a defect that stands
-  unresolved, pushes the scope branch, and opens the pull request. It writes `submitted` and asks once
-  whether to ship; your yes starts `/superdev:ship`. Where no whole-repo command is configured and ship would refuse the tip for want of a green
-  suite result, it names `/superdev:review` instead, with the reason, and asks no ship question.
-- **`/superdev:ship`** merges the pull request, pinned to the tested head, deploys the merge under the
+  unresolved, pushes the scope branch, and opens the pull request. It runs no test, and writes `submitted`.
+  Where your repository names CI checks, it asks no ship question: CI has not reported yet, so it prints
+  `/superdev:ship` for you to run once those checks are green. Otherwise it asks once whether to ship, and your
+  yes starts `/superdev:ship`.
+- **`/superdev:ship`** takes the scope's full-suite evidence on the head it merges: every named CI check green,
+  or its own local run of the full command where none is named. It refuses while a check is pending and waits
+  for none. It merges the pull request, pinned to the tested head, deploys the merge under the
   repository's deploy posture (**Guide: Deploy after the merge**), and starts `/superdev:verify-ship` while a
   criterion is left to verify, `/superdev:wrap-up` otherwise.
 - **`/superdev:verify-ship`** observes the deployed system and settles the criteria only it can show. When every
