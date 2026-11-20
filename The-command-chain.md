@@ -33,7 +33,9 @@ through chains on from there, and one conversation runs a scope from implement t
 
 Every command also works outside the chain: `/superdev:review` on a commit range is read-only, and
 `/superdev:document` with no range reconciles the whole doc tree. Ship, verify-ship, and wrap-up start only when
-you type them, ask for them, or the command before them starts them.
+you type them, ask for them, or the command before them starts them. Ship also starts on your yes to submit-pr's
+ship question, and on carried consent from a clean review or document pass on a submitted scope (see The repair
+loop).
 
 ### The stage line
 
@@ -97,6 +99,19 @@ code host's approval rules and branch protection, so review the pull request fir
 `/superdev:ship <scope>` for later. Ship then starts `/superdev:verify-ship` or `/superdev:wrap-up` on those
 routes, and verify-ship starts wrap-up once every criterion settles. A ship another session's brief started asks
 you one yes first, because a brief is never merge consent.
+
+**The repair loop.** When `/superdev:ship` refuses on a failed check, a conflict, or a red suite, it names
+`/superdev:review <scope>` for you to type. That review fixes what it finds on the scope at `submitted`. On a clean
+verdict it starts `/superdev:document` when it unticked a `docs` criterion, and `/superdev:ship` otherwise, and
+document then starts ship (ADR 0268). Each start of ship there needs your earlier consent to still stand: the
+refused ship you started is that consent, and `scope.js consent` reads it from the run trace, so the start
+behaves the same after `/clear` or in a new session. Your consent ends when a later ship ends any other way,
+when you decline ship's question whether to merge with a defect standing, or when you decline the deploy-gate
+question below. Each decline runs `step clear`, which withdraws the consent. Without it, review and document print
+`/superdev:ship <scope>` for you to type. A started ship keeps every check and question it has when typed, and
+asks you once before it merges where a fix changed the deploy posture, a deploy target, or the named CI checks.
+On the CI path it pushes the repaired tip and stops as pending, and you type `/superdev:ship <scope>` again once
+the checks are green. An unattended run and an ad-hoc review start no ship.
 
 **Unattended.** An unattended run carries `--unattended` to each command it starts and ends at submit-pr, which
 asks no ship question.
