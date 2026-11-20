@@ -100,6 +100,13 @@ both, and compare them with the claim. A check that passes whatever the code doe
 instead, and a finding names one of the two. Neither applies to a check that two sources agree, or to a pin on
 text that only a person or a model reads. The test audit does not apply this smell.
 
+**Prompt prose in a governed repository.** In a repository whose glossary defines **Prompt concept**, both
+reviewers apply two more lenses to the prompt prose a change adds or edits. A review of standing code judges the whole governed prose instead. The overlap lens finds two
+sentences that give one instruction under one condition. The form lens judges each sentence by the sections of
+the controlled writing standard that hold for a model reader. Those sections cover words, verbs, sentences,
+definitions, procedures, headings, lists, and punctuation, and they exclude the word limits. Every form finding
+is Minor, and a scope re-review left with only Minor overlap and form findings ends the fix loop.
+
 **Severities.** Findings are sorted into Critical, Important, and Minor. A criterion the scope reviewer calls
 broken is a Critical finding, and the controller unticks it with a note before anything is fixed.
 
