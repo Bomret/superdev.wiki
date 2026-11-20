@@ -83,6 +83,17 @@ Plan answers each category from the code where it can, and asks only what the co
 it. Record a deploy posture with `/superdev:setup`; without one, plan asks once whether the feature reaches a
 running production system.
 
+### A fix feature's reproduction
+
+A `fix` feature starts from a **red-capable command**: one invocation that reproduces the defect and has run
+once, red. Plan makes it the first acceptance criterion of a `behavior` slice, and every other `behavior` slice
+of the feature depends on that slice, directly or through other slices. The slice's builder runs the diagnosis
+loop before its first failing test, so the command lands where a test gets written. A defect nobody can
+reproduce yet makes building that command the work of that slice. A defect with no test seam, such as a wrong
+heading in a prose file, gets a `fix` feature with no `behavior` slice: its first slice's spec says why no
+command reproduces the defect, and the plan carries no red-capable criterion. A repair is a `fix` feature too,
+so the same rule places its reproduction of what verify-ship observed.
+
 ### The anchor check
 
 Plan runs `scope.js dod-check` on the drafted anchor before it writes anything to the slice store. The check
@@ -127,7 +138,7 @@ parts do not connect.
 
 **The slice readiness check.** After the slices are drafted and before plan shows you the breakdown, plan
 dispatches `slice-readiness-reviewer` on `opus`. It hands the agent the drafted Definition of Done, a draft of
-the slices, and the scope branch's code, and none of the interview. Before any run is open, no scope branch exists yet, so it reads
+the slices, the scope branch's code, and the feature label, and none of the interview. Before any run is open, no scope branch exists yet, so it reads
 the base branch the scope branch will be cut from. The agent reads the slices as the
 implementer who must build them, and reports:
 
@@ -136,7 +147,14 @@ implementer who must build them, and reports:
   implementer's choice, and is not reported;
 - an interface or file a slice names that the code contradicts, unless a slice of the same plan creates it;
 - an acceptance line two careful readers would verify differently;
-- a slice that three or more other slices depend on directly, as a split candidate.
+- a slice that three or more other slices depend on directly, as a split candidate. A `fix` feature's
+  reproduction slice is exempt, because every other `behavior` slice depends on it;
+- on a `fix` feature, a misplaced reproduction, in any of four cases: a `behavior` slice exists and no slice
+  carries a red-capable command; the red-capable command sits on a `docs` or `mechanical` slice, or is not the
+  first acceptance criterion of its slice; the command sits on a `behavior` slice that another `behavior` slice
+  does not depend on, directly or through other slices; or the plan has no `behavior` slice and its first
+  slice's spec gives no reason why no command reproduces the defect. On an append it judges the new slices, and
+  a reproduction already on an existing slice satisfies it.
 
 Plan settles every finding by editing the slice, or asks you one interview question when the finding is a
 real open design decision. Under `--unattended` that question blocks the run. A finding the repository shows
