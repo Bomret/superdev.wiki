@@ -140,6 +140,14 @@ follows an action only you can take, and one line such as "Nothing. Scope `<scop
 follows. Every exit ends on the block, a refusal and an unattended run included. A `/superdev:sweep` leg returns
 its findings to the sweep instead.
 
+**The operator alert.** When an attended command stops on you, at a question or at a Next block that carries a
+`Blocked:` or `First:` line, the `operator-alert` hook stops the model once and asks it to send you a
+`PushNotification` that names the scope and what the stop waits on (ADR 0272). The notification reaches your desktop,
+and your phone under Remote Control. Claude Code sends nothing while you are at the terminal, and the model may skip
+the call, so the hook prompts an alert and never guarantees one. Each wait alerts once: a wait starts at your last
+prompt or answer, so a later question after a long fix cycle alerts again. An unattended run asks no question and
+gets no alert.
+
 **The brainstorm report** closes `/superdev:brainstorm` with an opening verdict line and the intent file's path,
 then `### Settled`, `### Rejected`, `### Still open`, and `### Findings`, one-line bullets each, then the Next
 block. A section with no bullet is left out.
