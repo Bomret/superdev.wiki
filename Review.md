@@ -17,7 +17,7 @@ the fix cycle's range.
 `/superdev:review` on a live scope checks the integrated scope branch against the run's Definition of Done.
 
 - **Entry.** It runs no test, and it starts no full-suite run anywhere: `/superdev:ship` takes the full-suite evidence, from the named CI checks or a local run (**Tests**). It reads red evidence instead: a red suite record at the tip or an ancestor of it, naming its commit and failing test files, and, where `docs/agents/verification.md` names CI checks and a pull request is open, a failed named check on that pull request's head, with its link and the commit it ran on. Review raises that check only where the head is the tip or an ancestor of it, and a later passing run that covers it closes it. Each red is a Critical finding in the fix list, even when the reviewer finds nothing else. A CI read that fails prints one unreadable line, and the review continues.
-- **The base.** At every stage before `shipped`, `submitted` included, it first merges the remote base tip into the scope branch when the branch lacks it, so the review judges the code that will land. A merge that resolved a conflict gets a whole-range `final-reviewer` re-review of the resolution, and neither the merge nor that re-review counts toward the fix cap. Review pushes nothing: at `submitted` the merged tip stays local until `/superdev:ship` pushes it (**The command chain**). At `shipped` and `closed` it merges nothing.
+- **The base.** At every stage before `shipped`, `submitted` included, it first merges the remote base tip into the scope branch when the branch lacks it, so the review judges the code that will land. A merge that resolved a conflict gets a `final-reviewer` re-review of its conflict resolution plus its reach, never of the whole range, and neither the merge nor that re-review counts toward the fix cap. Review pushes nothing: at `submitted` the merged tip stays local until `/superdev:ship` pushes it (**The command chain**). At `shipped` and `closed` it merges nothing.
 - **The reviewer.** It dispatches `final-reviewer` with the anchor's title and the path to `dod.md`. The
   reviewer derives acceptance criteria from the title before it reads the plan's (**Planning a feature**),
   returns a verdict for every criterion (holds, broken, ceiling, or doc pass), and reviews the code
@@ -27,7 +27,17 @@ the fix cycle's range.
   whose every slice is `behavior`. The controller warrants a cut it recommends only when the cut honors the
   rules your repository documents for itself (its `AGENTS.md` or `CLAUDE.md` files, its `docs/agents/`
   configuration, and its invariant register), and names each cut it declines with the rule it would break.
-  Each warranted cut joins the findings as a Minor (ADR 0228). A re-review gets no over-engineering pass.
+  Each warranted cut joins the findings as a Minor (ADR 0228). A re-review gets no over-engineering pass. On a
+  delta review the pass reads only the delta, and a repeat review that finds the scope unchanged runs none.
+- **A repeat review.** A clean review records the scope tip its final verdict judged, beside a digest of the
+  Definition of Done's criteria. When you run `/superdev:review` on the scope again, after red CI, a base merge,
+  or more commits, it reads only what changed since that tip: the new commits, each base merge as its conflict
+  resolution, and the code and prose those changes reach. Every criterion they do not touch keeps its recorded
+  verdict. A scope whose tip has not moved dispatches no reviewer at all, and an open criterion still holds the
+  stage. The review reads the whole range again, and names why, when no tip is recorded, the recorded commit was
+  rewritten or is gone, the criteria changed, the old base cannot be traced, or the installed git is older than
+  2.36 and cannot show a merge's conflict resolution. A review that leaves any finding standing, other than a
+  deferred one, clears the record, so the next one reads the whole range.
 
 ### A subject you name
 
@@ -79,7 +89,7 @@ last.
 
 **A re-review closes a finding from the diff.** It judges an earlier finding closed only from the diff and its
 own test run, never from a log line that says it is fixed. A defect the first review missed surfaces at the
-scope review, which reads the whole scope branch every time.
+scope review, whose entry reads the whole scope branch unless a repeat review reads only the delta.
 
 **Dependency verification.** An implementer that adds a direct dependency to a package manifest records it in
 the progress log, with the URL of the official documentation or registry page it checked. A new dependency
@@ -115,8 +125,14 @@ broken is a Critical finding, and the controller unticks it with a note before a
 ### On the scope
 
 A scope review reports first, then fixes every finding it lists without asking whether to: Critical,
-Important, and Minor findings, warranted cuts, and red evidence. A Minor-only verdict runs a warm cycle under
-the same 3-cycle cap. The one question an attended review asks comes before its first fix dispatch, once per
+Important, and Minor findings, warranted cuts, and red evidence. A Minor-only verdict continues the previous fix
+implementer, a warm cycle, under the same 3-cycle cap. Every cycle's re-review, whatever the findings' severity,
+continues the same `final-reviewer` and reads the cycle's commits plus their **reach**: each file that cites a
+changed file, section heading, concept label, or symbol, read at the enclosing concept. It re-judges the criteria
+those touch, and every other criterion keeps its verdict. A fresh reviewer reads the whole range only when that
+resume fails. This trades the second fresh read of the whole scope for speed: a re-review takes about 36 s
+instead of about 163 s, and a defect only a fresh second read would find reaches ship or the pull request
+instead (ADR 0273). The one question an attended review asks comes before its first fix dispatch, once per
 broken Definition-of-Done criterion: fix it, or accept it as unmet with your reason. An accepted criterion
 carries an `accepted:` note with that reason and leaves the fix list. An unattended review never offers to
 accept a criterion. A review whose only standing findings are unclosable or deferred asks nothing and takes
@@ -146,7 +162,7 @@ unresolved defect (below). Its last message prints `Blocked:` with `/superdev:re
 that resumes it.
 
 On a clean verdict, the controller ticks the criteria the fix reported met, clears any standing unresolved
-defect, writes the stage, and prints `/superdev:document`.
+defect, writes the stage, records the reviewed tip, and prints `/superdev:document`.
 
 ### On each slice
 
@@ -271,5 +287,6 @@ owning place, and other documents link there. `/superdev:document audit` reads t
 `unverified:`. In the superdev repository itself, the maintainer-only `drift-check` runs under
 `node scripts/run-tests.js`: it checks mechanical facts, such as a link that resolves or an ADR number that is
 unique, and fails on forbidden forms in shipped prose, never on how a clause is worded (ADR 0153).
+
 
 
