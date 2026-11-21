@@ -106,14 +106,17 @@ words (ADR 0227).
 - **merge-guard.** A subagent cannot integrate. It denies a subagent's Bash line that holds `git`, `gh`, `tea`, or
   `scope.js` followed later by `push`, `merge`, `rebase`, or `pull` as a word, or `m` after `tea`. A word joined by a
   hyphen is no verb, so `dod-merge` passes. The controller's calls pass. A denial names the rule and the heredoc
-  form a commit message passes in. Some ordinary commands are denied too, such as a `grep` for `"git push"`: a
+  form a commit message passes in. A denial also names the case where a verb word is a segment of a path or ref,
+  such as `git add src/push/notify.ts`. The rewrite names the file through a parent directory whose path holds no
+  verb segment, or leaves the command to the controller. Some ordinary commands are denied too, such as a `grep` for `"git push"`: a
   subagent rewrites them, and the controller runs what is needed.
 - **tree-guard.** A dispatched implementer cannot write with Edit, Write, or NotebookEdit into a checkout of a
   repository that holds a run, outside that repository's `.superdev/`, nor into its git directory, a linked
   worktree's or a submodule's included. The guard judges where the bytes would land, so a relative path, a `..`
   segment, a symbolic link, and a different letter case all count as the place they lead to. A write into a
   slicetree, into the run's own files, into a repository with no run, or by any agent other than an implementer
-  passes. A call the guard cannot judge passes too.
+  passes. The guard knows the implementer by its agent type: `implementer` alone, or after a `superdev:`,
+  `superdev_`, or `superdev-` prefix. Another plugin's `implementer` passes. A call the guard cannot judge passes too.
 - **Outside edits of a run's ledger or trace.** No hook refuses them. `scope.js` keeps a digest of `ledger.md` and
   `trace.log`, and a verb that writes to the run compares both first. A file that differs prints one warning on
   stderr, appends a `tamper` line to the trace, and the verb goes on.
@@ -173,6 +176,11 @@ A squash merge makes no commit of the branch an ancestor of the base, so `git br
 squash-merged branch. A host that squash-merges usually deletes the branch, and that deletion is the merge's only
 local trace, so a gone branch counts as merged. Absence is read only from refs the repository already holds, local
 and remote-tracking together, so an unfetched repository never prunes on stale information.
+
+When the branch is not contained, `scope-prune` writes a `not-contained` file into the run root. The file names the
+base commit and the branch commit that the check tested. While both commits stay the same, a later `Stop` skips the
+check, so a finished turn does not repeat it. A moved base or a moved branch runs the check again. The file does not
+count toward the seven days, and a gone branch still removes the run root.
 
 `/superdev:status` collapses a `shipped` or `closed` scope to one line. To keep a run root past the seven days, copy
 it elsewhere first.
