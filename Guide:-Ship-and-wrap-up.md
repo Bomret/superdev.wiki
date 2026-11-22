@@ -10,8 +10,8 @@ Of the four tail commands, only `/superdev:submit-pr` accepts `--unattended`, an
 The other three are ship, verify-ship, and wrap-up. Each starts only when you typed the command, asked for it,
 or the command before it started it. Ship starts on your yes to submit-pr's ship question. Verify-ship and
 wrap-up start on ship's routes. `/superdev:wrap-up` also starts when `/superdev:verify-ship` settles every
-criterion. No unattended run performs any of these three. **The command chain** covers the chain start.
-**Guide: Deploy after the merge** covers what `/superdev:ship` does after the merge.
+criterion. No unattended run performs any of these three. [The command chain](https://github.com/Bomret/superdev/wiki/The-command-chain) covers the chain start.
+[Guide: Deploy after the merge](https://github.com/Bomret/superdev/wiki/Guide:-Deploy-after-the-merge) covers what `/superdev:ship` does after the merge.
 
 ## The stages
 
@@ -34,10 +34,10 @@ It gates on the stage first. A stage of `documented` proceeds silently. An earli
 `documented-unreviewed`, names the command that has not run and asks once whether to submit anyway. A
 scope already at `submitted` prints its existing pull request and opens no second one. A standing
 unresolved defect gets the same ask-once treatment. With `--unattended`, a missing step or a standing
-defect is a refusal. **Review** covers what such a defect is.
+defect is a refusal. [Review](https://github.com/Bomret/superdev/wiki/Review) covers what such a defect is.
 
 Submit-pr runs no test. The full suite runs after the pull request opens, at ship: in the named CI checks
-that `docs/agents/verification.md`'s `## CI` section lists, or as a local run where it names none (**Tests**).
+that `docs/agents/verification.md`'s `## CI` section lists, or as a local run where it names none ([Tests](https://github.com/Bomret/superdev/wiki/Tests)).
 
 It then pushes the scope branch and opens the pull request at the posture `docs/agents/code-management.md`
 configures. The body carries the Definition of Done and the slice list, plus a fixed heading for each
@@ -68,8 +68,8 @@ merge. It refuses, naming the reason, when one of these holds:
   to `/superdev:setup`.
 - No CI checks are named, and the local run fails. Ship reuses a green full-suite result the tip still earns.
   A green record on an earlier commit stays valid across the documentation step's Markdown-only commits
-  (**Tests**). A complete selector is a repository's declaration that its focused command finds every test a change
-  can break (**Guide: Scope the test runs**). In such a repository the carry applies: ship runs the focused command
+  ([Tests](https://github.com/Bomret/superdev/wiki/Tests)). A complete selector is a repository's declaration that its focused command finds every test a change
+  can break ([Guide: Scope the test runs](https://github.com/Bomret/superdev/wiki/Guide:-Scope-the-test-runs)). In such a repository the carry applies: ship runs the focused command
   over every path changed since the green record, and a pass carries that record to the tip. Otherwise it runs the full command, or the whole-repo command where one is configured, on the tip, and
   merges only on green. A run that never finished records nothing and merges nothing.
 - An unresolved defect stands and you decline to merge with it standing.
@@ -151,7 +151,9 @@ the staged knowledge-base pages and prints the next command. Verify-ship starts 
 Run `/superdev:wrap-up [<scope>]` once the criteria are settled. It collects every reason that holds and
 refuses with all of them when any of these is true:
 
-- The pull request is not merged.
+- The pull request is not merged. Where the `push-only` posture opened no pull request, wrap-up tests whether the
+  base branch holds the scope branch. A repository with no remote configured is judged against the local base
+  branch, and that answer counts as it reads.
 - A Definition of Done line is neither ticked nor `accepted:`. The note's verdict decides, never the box.
   Wrap-up never accepts a criterion itself, and names `/superdev:verify-ship <scope>` for the line.
 - The anchor's checklist disagrees with `dod.md`.
@@ -200,7 +202,3 @@ merged head is not a commit the green suite record covers. It then applies the d
 When the ledger carries no pull request number, ship cannot tell a never-opened pull request from one
 merged by hand. It names both cases and stops. Find the number on the host, record it with
 `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" pr set <n> --root <run-root>`, and run ship again.
-
-
-
-
