@@ -84,6 +84,10 @@ named CI checks it marks the pull request ready before it reads the check status
 runs. A
 Mark ready call that fails merges nothing, and ship reports whether the pull request is still a draft.
 
+Ship pushes and fetches through the remote that the `Remote:` value of `docs/agents/code-management.md`
+names. A document with no `Remote:` value stops ship before it pushes or fetches anything, and the refusal
+points you to `/superdev:setup`.
+
 When base has moved since the last green result, ship merges base into the scope branch. With named CI checks,
 it pushes the merged tip and refuses as pending, naming the new commit: CI has not run on it yet. Without them, it
 tries the focused run over the paths changed since the last green result first, and runs the full suite once only when that run does not
