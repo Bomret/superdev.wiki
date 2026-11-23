@@ -1,3 +1,4 @@
+
 A scope walks a chain of commands from its first slice to a closed anchor: `/superdev:implement`,
 `/superdev:review`, `/superdev:document`, `/superdev:submit-pr`, then `/superdev:ship`, `/superdev:verify-ship`,
 and `/superdev:wrap-up`. Each command reports and starts the next one in the same turn at its clean exit. This
@@ -139,14 +140,6 @@ fence that holds the command that resumes the run, `First: <action>` before a fe
 follows an action only you can take, and one line such as "Nothing. Scope `<scope>` is closed." where no command
 follows. Every exit ends on the block, a refusal and an unattended run included. A `/superdev:sweep` leg returns
 its findings to the sweep instead.
-
-**The operator alert.** When an attended command stops on you, at a question or at a Next block that carries a
-`Blocked:` or `First:` line, the `operator-alert` hook stops the model once and asks it to send you a
-`PushNotification` that names the scope and what the stop waits on (ADR 0272). The notification reaches your desktop,
-and your phone under Remote Control. Claude Code sends nothing while you are at the terminal, and the model may skip
-the call, so the hook prompts an alert and never guarantees one. Each wait alerts once: a wait starts at your last
-prompt or answer, so a later question after a long fix cycle alerts again. An unattended run asks no question and
-gets no alert.
 
 **The brainstorm report** closes `/superdev:brainstorm` with an opening verdict line and the intent file's path,
 then `### Settled`, `### Rejected`, `### Still open`, and `### Findings`, one-line bullets each, then the Next
