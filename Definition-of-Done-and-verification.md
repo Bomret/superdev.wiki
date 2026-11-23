@@ -73,7 +73,7 @@ the conditions that make a criterion verifiable. On one observed run, an agent d
 production during implement, during review, and again during ship, all before the pull request existed.
 
 **A verify skill's own app instance counts as inside.** When your repository names a verify skill, the
-implementer starts your app for its own checkout to observe its change. That instance, with the state it alone
+implementer, and a fixer that follows it, starts your app for its own checkout to observe its change. That instance, with the state it alone
 owns, is inside the ceiling. State shared with your main checkout or with a third-party service is outside, and
 the implementer skips any step that would reach it.
 
@@ -98,8 +98,13 @@ and stop its app. `docs/agents/verification.md`'s `## Verify skill` section reco
   the skill.
 - **What the builder does with it.** On a `behavior` slice, the implementer, or the controller building inline,
   reads the skill by its path and follows it against its own change before it reports. It runs the skill's stop
-  step on every exit, leaves the tracked tree clean, and never prints or commits a secret. Its self-check quotes
+  step before its start step, so an instance an ended run left in that checkout stops first, and again on every
+  exit. It leaves the tracked tree clean, and never prints or commits a secret. Its self-check quotes
   what it observed per acceptance item. An observation that contradicts an item leaves the item uncovered.
+- **What a fixer does with it.** The scope review's fix and the Minor sweep's fix follow the same skill when a
+  finding's fix is not mechanical and changes code outside the test paths and outside documentation, because that change can outdate what
+  the builder observed. The skill's stop step succeeds when no instance runs and acts on its own checkout's
+  instance alone.
 - **What the reviewer does with it.** The slice reviewer reads those observations as a claim against the diff,
   and flags a missing one. It never runs the app itself.
 - **Why a skill, not a section.** The skill stays usable outside superdev: you run it yourself as `/verify`. A repository's `.claude/skills/verify/SKILL.md` replaces Claude Code's bundled `/verify` (Claude Code skills docs, checked 2026-11-23).
