@@ -2,7 +2,7 @@
 `/superdev:plan` turns an intent into a Definition of Done and a set of vertical slices in your slice store.
 **Guide: Plan a feature** walks through a run. This page explains what the interview does along the way: how
 it asks, the criteria every plan carries, the reviewer's own criteria, the fresh-context reads of the slices and of a brainstorm's direction, the design sketch and the epic's
-visuals, the records a plan reads and writes, the invariant register, and how a repair is planned.
+visuals, the inline off-ramp, the records a plan reads and writes, the invariant register, and how a repair is planned.
 
 ## How the interview asks
 
@@ -198,6 +198,29 @@ overrides it. GitHub and Forgejo render the mermaid in the issue body. Both sect
 **An ADR diagram.** An ADR that decides how three or more components relate carries a mermaid diagram beside its
 prose.
 
+## Leaving superdev for small work
+
+**The inline off-ramp.** Some work needs no superdev run at all: a rename, a prose fix, a config tweak. When
+`/superdev:brainstorm` reaches its hand-off, or `/superdev:plan` has picked the feature label on a new plan, and the
+agreed scope would carry no `behavior` slice, the command asks one question: do the work inline here, or continue
+superdev. The question names the kind of change it expects (mechanical, docs, or no code change) and why. Plan never
+asks it on a `fix` plan, an extend or repair plan, or once the interview has written a glossary term, ADR, invariant,
+or triage record.
+
+**Continue superdev** changes nothing: the command goes on exactly as it would without the question.
+
+**Inline here** cuts a new branch `inline/<slug>` from your current commit into its own worktree,
+`.superdev/inline/<slug>/` under your main working tree, which git ignores. Your own checkout keeps its branch and
+files, and uncommitted changes in it are not carried over. The work happens in that worktree. superdev writes no
+slice, epic, intent record, feature label, ledger, scope branch, or pull request. Brainstorm deletes only the intent
+file it created in this session. Plan deletes only its own drafts, and settles an intent it was seeded from with a
+comment saying the intent is handled inline outside superdev. A worktree that cannot be cut stops the off-ramp with
+git's message and leaves every intent and draft as it was.
+
+**At the end** the command prepares the worktree and runs your focused test command there, or says why it did not run.
+It offers an ad-hoc `/superdev:review` of the new branch once you have committed. Its report names the worktree, the
+branch, and the commit it was cut from. Committing, merging, and removing the worktree and branch are yours.
+
 ## Records a plan reads and writes
 
 ### Intent records
@@ -296,6 +319,7 @@ shows every shipped scope with a criterion observed false. The repair is an ordi
 anchor, label (`fix/<scope>-repair` by default), branch, and Definition of Done, linked back by a
 `**Repairs:** #<original anchor>` line. It changes nothing on the original. Once the repair is wrapped up, run
 `/superdev:verify-ship` on the original, which ticks the criterion that now holds.
+
 
 
 
