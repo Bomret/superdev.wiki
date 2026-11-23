@@ -38,11 +38,16 @@ can leave the scope argument out. With more than one, the command lists them and
 never guesses, because sending the wrong feature's pages to readers is the mistake this whole design
 exists to prevent.
 
-Before it sends anything, the command checks whether the scope's branch has merged. An unmerged branch is
-a warning, not a block: it asks once, and your answer decides. A merge is the one signal available for
-free, but it is not always the signal that matters. A project that releases on a schedule may have merged
-code no reader can act on yet, and a project that deploys straight from a branch may have the opposite. You
-know which is true for your project.
+Before it sends anything, the command reads the scope's run record, where the chain notes how far the
+feature got. A scope the chain recorded as shipped or closed publishes without a question, and so does a
+scope whose run record is already cleaned up. A scope at an earlier stage stops: the command names the
+stage it found and offers `/superdev:ship <scope>` first, because shipping is the step that records the
+merge. The command stops the same way when a run record has no ledger, when the ledger has no stage line,
+or when the stage it names is one superdev does not know. Each of these stops is a warning, not a block:
+it asks once, and your answer decides. A merge is not always
+the signal that matters. A project that releases on a schedule may have merged code no reader can act on
+yet, and a project that deploys straight from a branch may have the opposite. You know which is true for
+your project. A run record the command cannot read stops the send, and no answer overrides that.
 
 Each staged page is then created, updated, or removed at the backend, matching what `/plan` or `/document`
 recorded for it. A page whose send fails stays staged, so a later run retries only the pages that did not
