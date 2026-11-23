@@ -1,4 +1,3 @@
-
 A scope's Definition of Done is a checklist of acceptance criteria on the scope anchor. It gates the pull
 request, and it fills while the run works: an operator watching implement and review sees which criteria
 the run has reached, and an unmet criterion surfaces before review's gate passes. This page covers who ticks
@@ -73,6 +72,11 @@ The bound exists because an agent told to "verify the items yourself" can read t
 the conditions that make a criterion verifiable. On one observed run, an agent deployed the scope branch to
 production during implement, during review, and again during ship, all before the pull request existed.
 
+**A verify skill's own app instance counts as inside.** When your repository names a verify skill, the
+implementer starts your app for its own checkout to observe its change. That instance, with the state it alone
+owns, is inside the ceiling. State shared with your main checkout or with a third-party service is outside, and
+the implementer skips any step that would reach it.
+
 **The interview flags a live-system criterion when you write it.** `/superdev:plan` surfaces a criterion only
 a running system can show, names the pre-merge deploy it would force, and offers to keep it out of the
 branch-verifiable set.
@@ -81,6 +85,27 @@ branch-verifiable set.
 carrying a note. That is the honest report of a feature whose acceptance lives partly on a system superdev
 does not touch. Read the note and verify those criteria after the merge, with `/superdev:verify-ship`. An
 unticked box without a note is the defect.
+
+## Observing the running app
+
+Green tests do not show that a feature works for its user. A repository can name a **verify skill**: its own
+Claude Code skill, conventionally `.claude/skills/verify/SKILL.md`, that states how to start, drive, inspect,
+and stop its app. `docs/agents/verification.md`'s `## Verify skill` section records its path, or `none`.
+
+- **Where you meet it.** `/superdev:setup` asks whether your repository has a runnable surface. On a yes it
+  drafts the skill from your manifests, marks each step it cannot detect `TODO`, and writes it only once you
+  confirm. It replaces an existing skill only after it shows a diff and you confirm, never silently. It warns until you commit the file and land it on the remote base branch before `/superdev:implement`, because a local-only commit never reaches the scopetree. Setup runs no step of
+  the skill.
+- **What the builder does with it.** On a `behavior` slice, the implementer, or the controller building inline,
+  reads the skill by its path and follows it against its own change before it reports. It runs the skill's stop
+  step on every exit, leaves the tracked tree clean, and never prints or commits a secret. Its self-check quotes
+  what it observed per acceptance item. An observation that contradicts an item leaves the item uncovered.
+- **What the reviewer does with it.** The slice reviewer reads those observations as a claim against the diff,
+  and flags a missing one. It never runs the app itself.
+- **Why a skill, not a section.** The skill stays usable outside superdev: you run it yourself as `/verify`. A repository's `.claude/skills/verify/SKILL.md` replaces Claude Code's bundled `/verify` (Claude Code skills docs, checked 2026-11-23).
+  It carries `disable-model-invocation: true`, so no session starts your app unasked.
+
+With `none`, or no section, nothing changes.
 
 ## Criteria the doc pass settles
 
