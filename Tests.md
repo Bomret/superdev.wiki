@@ -148,6 +148,18 @@ scope itself did not cause becomes an observation: a triage record naming the ga
 - A test inside a production file is no test-path file, so the run never sees it.
 - With no test command configured, the verb runs nothing.
 
+## A flaky test
+
+A test is flaky when it both passes and fails at one commit with nothing changed. The builder notices it within
+the runs it already makes, and makes no extra run to hunt it.
+
+- **A flaky test the builder's own range adds or modifies** is never skipped, slept around, or retried until
+  green. The builder finds its root cause. With none found, it deletes a test it added, or puts back a test it
+  modified as it stood at the slice's base, and reports why as a concern. An acceptance item left without a test
+  then reads uncovered, until a stable test replaces it.
+- **A flaky test the range did not touch** is an inherited failure. The builder names it and records it as an
+  observation for triage, and the slice goes on.
+
 ## What keeps the suite cheap
 
 Each slice is judged on its own, so nothing in the loop asks what the suite costs as a whole. In a repository
