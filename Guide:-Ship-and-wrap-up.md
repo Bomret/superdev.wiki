@@ -190,11 +190,29 @@ record, it finds the Definition of Done criterion whose text carries `(triage <r
 Wrap-up asks again about a kept record on a rerun, because the store offers no read of a record's comments.
 A store document that describes no `Absorbs` line has nothing to close, and the anchor closes as usual.
 
-After a successful close it removes the scope checkout, the slice checkouts, any leftover slice branch,
-and the run lock. It keeps the rest of the run root as the paper trail, and it keeps
-`.superdev/kb-pending/<scope>/`. It never deletes the scope branch: the `scope-prune` hook removes that
-branch with the run root later. The stage becomes `closed`. When staged knowledge-base pages wait, the
-command it prints is `/superdev:publish-kb <scope>`.
+After a successful close it removes the scope checkout, the slice checkouts, and any leftover slice branch.
+It keeps the rest of the run root as the paper trail, and it keeps `.superdev/kb-pending/<scope>/`.
+
+### Delete the scope branch
+
+Once the checkouts are gone, wrap-up tests whether the base branch holds the scope branch. When it does, wrap-up
+asks you one question: delete the scope branch now, locally and on the remote that the `Remote:` value of
+`docs/agents/code-management.md` names, or keep both. A repository with no `Remote:` value is asked about the
+local branch alone, and no remote is contacted. The question comes on every start, also when ship or verify-ship
+started wrap-up: an earlier yes to ship does not answer it.
+
+- **Yes.** Wrap-up runs `scope.js branch delete`, which tests the branch again and deletes the local branch, its
+  remote-tracking ref, and the remote branch. The remote delete holds only while the remote branch is still at the
+  commit wrap-up tested. A remote branch that moved since keeps its commits, and wrap-up reports it as kept. A
+  remote branch the host already deleted on merge counts as deleted.
+- **Keep.** Wrap-up deletes nothing. The `scope-prune` hook removes the local branch with the run root later.
+
+When the base branch does not hold the scope branch, or the test cannot decide, wrap-up asks nothing. It reports
+that the branch stays and why. A branch that fails to delete is reported per ref, with the git command to run by
+hand. Such a report never stops the close.
+
+Wrap-up then removes the run lock. The stage becomes `closed`. When staged knowledge-base pages wait, the command
+it prints is `/superdev:publish-kb <scope>`.
 
 ## If you merged by hand
 
