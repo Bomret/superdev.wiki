@@ -1,8 +1,7 @@
 
 This guide covers the tail of a superdev run: from a reviewed and documented scope branch to a closed
 scope anchor. Four commands take it there. `/superdev:submit-pr` opens the pull request. An unattended chain
-ends there. An attended chain continues on your yes to submit-pr's ship question, which submit-pr asks where no CI
-checks are named. `/superdev:ship` merges the
+ends there. An attended chain continues on your yes to submit-pr's ship question. `/superdev:ship` merges the
 pull request. `/superdev:verify-ship` settles the criteria that only a deployed system can show.
 `/superdev:wrap-up` closes the anchor and takes the run down.
 
@@ -46,11 +45,10 @@ record the run left: `## Full suite` (where the full suite runs), `## Degraded p
 verification ceiling as a checkbox. The pull request's number lands in the ledger the moment it opens.
 
 The run stays standing: the scope checkout, the slice checkouts, the run lock, and the open anchor all
-remain. Where no CI checks are named, it asks one question: ship it now? The question names the pull request and
-says nobody has reviewed it. A yes merges it now through `/superdev:ship`, exactly as typing the command does, so
-review it first and answer then. Any other answer prints `/superdev:ship <scope>` for later. Where CI checks are
-named, it asks nothing: CI has not reported yet, so it prints `/superdev:ship <scope>` to run once the named checks
-are green. An unattended run asks no ship question. You can still fix a submitted scope: `/superdev:review <scope>`
+remain. It asks one question: ship it now? The question names the pull request and says nobody has reviewed it.
+A yes merges it through `/superdev:ship`, exactly as typing the command does, so review it first and answer then.
+Where CI checks are named, the question says that ship waits up to 60 minutes for them and merges once every one
+is green. Any other answer prints `/superdev:ship <scope>` for later. An unattended run asks no ship question. You can still fix a submitted scope: `/superdev:review <scope>`
 re-runs the review, and starts from a red suite record or a failed named check.
 
 ## Merge the pull request
@@ -61,11 +59,15 @@ merge. It refuses, naming the reason, when one of these holds:
 - The stage is short of `submitted`.
 - No pull request is found. The `push-only` posture opens none, or someone closed the pull request by
   hand without merging.
-- Named CI checks are recorded, and one of them is not green on the exact head ship would merge. A pending,
-  missing, or skipped check refuses, naming the commit and each such check: run ship again once CI has reported,
-  because ship never waits. A failed check refuses with its link and points you to `/superdev:review <scope>`. A
-  check-status read that fails refuses too, and a code-host document with no `## Check status` section points you
-  to `/superdev:setup`.
+- Named CI checks are recorded, and one of them is not green on the exact head ship would merge. Ship waits for
+  them first, in the background, up to 60 minutes, where the code-host document's `## Check status` section holds
+  the check-status read script (`/superdev:setup`'s re-run offers it). A check still pending at the deadline, or a
+  check that finished not green, refuses, naming the commit and each such check: run ship again to wait again.
+  Without the read script, ship reads the check status once, and a pending check refuses the same way. A failed
+  check refuses with its link and points you to `/superdev:review <scope>`. A
+  check-status read that fails refuses too (during the wait, three failed reads in a row). A wait that is
+  stopped before it ends refuses with no verdict: run ship again to wait again. A code-host document with no
+  `## Check status` section points you to `/superdev:setup`.
 - No CI checks are named, and the local run fails. Ship reuses a green full-suite result the tip still earns.
   A green record on an earlier commit stays valid across the documentation step's Markdown-only commits
   ([Tests](https://github.com/Bomret/superdev/wiki/Tests)). A complete selector is a repository's declaration that its focused command finds every test a change
@@ -80,16 +82,15 @@ merge. It refuses, naming the reason, when one of these holds:
 The code-host seeds open pull requests as drafts, and a host refuses to merge a draft. Calling ship is your
 consent to merge, so ship marks a draft pull request ready through the document's **Mark ready** call
 (`gh pr ready` on GitHub, `tea pr edit --ready` on Forgejo) and then merges, with no second instruction. With
-named CI checks it marks the pull request ready before it reads the check status, so a check that skips drafts
-runs. A
-Mark ready call that fails merges nothing, and ship reports whether the pull request is still a draft.
+named CI checks it marks the pull request ready before it waits on the check status, so a check that skips drafts
+runs. A Mark ready call that fails merges nothing, and ship reports whether the pull request is still a draft.
 
 Ship pushes and fetches through the remote that the `Remote:` value of `docs/agents/code-management.md`
 names. A document with no `Remote:` value stops ship before it pushes or fetches anything, and the refusal
 points you to `/superdev:setup`.
 
 When base has moved since the last green result, ship merges base into the scope branch. With named CI checks,
-it pushes the merged tip and refuses as pending, naming the new commit: CI has not run on it yet. Without them, it
+it pushes the merged tip and waits for the named checks on it once the pull request shows the new commit. Without them, it
 tries the focused run over the paths changed since the last green result first, and runs the full suite once only when that run does not
 cover it.
 A failing focused run is the red result, and ship runs no rerun for it. A conflict or a red result merges nothing, and you resolve it through
@@ -98,7 +99,7 @@ and has the resolution re-reviewed. It pushes nothing: the merged tip stays loca
 
 On the local path, ship pushes the tip to the pull request only when the tip carries a green record, or the same
 focused run covers it, so an untested tip never reaches the host. With named CI checks, a local tip that differs
-from the pull request's head is pushed and refused as pending, so CI tests it before any merge. A non-fast-forward rejection means someone else pushed to the pull request, and ship
+from the pull request's head is pushed, and ship waits for the named checks on it, so CI tests it before any merge. A non-fast-forward rejection means someone else pushed to the pull request, and ship
 refuses. Before the merge, it prints the pull request, its head, the base, and the CI verdict, the suite result, or the focused-run outcome. It then
 squash-merges through the host, pinned to the local tip whose evidence it read. The host still decides approvals and
 branch protection, and ship never forces past them.
@@ -224,3 +225,4 @@ merged head is not a commit the green suite record covers. It then applies the d
 When the ledger carries no pull request number, ship cannot tell a never-opened pull request from one
 merged by hand. It names both cases and stops. Find the number on the host, record it with
 `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" pr set <n> --root <run-root>`, and run ship again.
+
