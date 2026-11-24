@@ -81,8 +81,10 @@ stops two people from building one feature twice.
 
 - **`/superdev:implement`** reads the claim before it creates, adopts, or starts a planned run. On an anchor
   claimed by someone else it stops before it creates anything, names the assignees, and asks whether to take the
-  feature over. Under `--unattended` it blocks instead. On an unassigned anchor, or on your yes, it assigns, once the
-  run's ledger stands, the anchor and every open slice beneath it to you alone, and names anyone it replaced. An anchor already assigned
+  feature over. Under `--unattended` it blocks instead. On an unassigned anchor, or on your yes, it reads the anchor's
+  assignees again just before it writes the run's ledger. Someone you have not judged there brings the same question
+  back, or the same block. Otherwise it assigns, once the run's ledger stands, the anchor and every open slice beneath
+  it to you alone, and names anyone it replaced. An anchor already assigned
   to you is left as it is, and a run of yours past planning reads no claim at all.
 - **`/superdev:status`** shows an anchor claimed by someone else in its `claimed` row and never recommends it.
 
@@ -90,8 +92,9 @@ You are the account `.superdev/info.json` names under `issue-tracker.assignee`, 
 account when none is named. `"assignee": "none"` stops superdev from assigning issues, never from checking a
 claim. A login matches whatever its letter case. Claiming is best-effort: a store that refuses or silently drops
 the assignment gets one report, and the run continues. A store document without a `## Claim` section skips the
-check, says so once, and names the `/superdev:setup` re-run that adds it. Two people starting one unassigned
-feature in the same moment can both claim it.
+check, says so once, and names the `/superdev:setup` re-run that adds it. The second read narrows the window in
+which two people starting one unassigned feature both claim it, but it cannot close it: no slice store offers a
+conditional assignment.
 
 ## Run state on the scope anchor
 
