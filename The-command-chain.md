@@ -23,12 +23,11 @@ through chains on from there, and one conversation runs a scope from implement t
   `/superdev:submit-pr`.
 - **`/superdev:submit-pr`** gates on the stage, asks once about a step that has not run or a defect that stands
   unresolved, pushes the scope branch, and opens the pull request. It runs no test, and writes `submitted`.
-  Where your repository names CI checks, it asks no ship question: CI has not reported yet, so it prints
-  `/superdev:ship` for you to run once those checks are green. Otherwise it asks once whether to ship, and your
-  yes starts `/superdev:ship`.
+  It asks once whether to ship, and your yes starts `/superdev:ship`. Where your repository names CI checks, the
+  question says that ship waits up to 60 minutes for them.
 - **`/superdev:ship`** takes the scope's full-suite evidence on the head it merges: every named CI check green,
-  or its own local run of the full command where none is named. It refuses while a check is pending and waits
-  for none. It merges the pull request, pinned to the tested head, deploys the merge under the
+  or its own local run of the full command where none is named. While a check is pending it waits in the
+  background, up to 60 minutes, and refuses when a check fails or is still pending at the deadline. It merges the pull request, pinned to the tested head, deploys the merge under the
   repository's deploy posture (**Guide: Deploy after the merge**), and starts `/superdev:verify-ship` while a
   criterion is left to verify, `/superdev:wrap-up` otherwise.
 - **`/superdev:verify-ship`** observes the deployed system and settles the criteria only it can show. When every
@@ -118,8 +117,7 @@ when you decline ship's question whether to merge with a defect standing, or whe
 question below. Each decline runs `step clear`, which withdraws the consent. Without it, review and document print
 `/superdev:ship <scope>` for you to type. A started ship keeps every check and question it has when typed, and
 asks you once before it merges where a fix changed the deploy posture, a deploy target, or the named CI checks.
-On the CI path it pushes the repaired tip and stops as pending, and you type `/superdev:ship <scope>` again once
-the checks are green. An unattended run and an ad-hoc review start no ship.
+On the CI path it pushes the repaired tip and waits for the named checks on it. An unattended run and an ad-hoc review start no ship.
 
 **Unattended.** An unattended run carries `--unattended` to each command it starts and ends at submit-pr, which
 asks no ship question.
@@ -184,3 +182,4 @@ Your test commands and knowledge-base backend commands run under `sh` from the P
 written the Git Bash way, such as `/c/Users/you/repo`, means the same folder as `C:/Users/you/repo`. When a test run
 exceeds its bound, superdev ends it and every process it started, though on Windows a process whose parent already
 exited can outlive the run. Windows without Git Bash, where Claude Code uses PowerShell, is not supported.
+
