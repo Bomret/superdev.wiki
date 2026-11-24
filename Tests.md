@@ -40,9 +40,12 @@ backtick span, or `none`. `/superdev:setup` proposes the names the code host rep
 counts for nothing, so a CI that runs only part of the suite records `none`.
 
 With named checks, ship reads the check status for the head it merges, through the code-host document's
-`## Check status` call, and `scope.js ci` judges it. Every named check green merges. A pending or missing check
-refuses, naming the commit, and you run ship again once CI has reported: superdev never waits on CI and never
-starts, re-runs, or cancels a CI run. A failed check refuses and points you to `/superdev:review <scope>`, which
+`## Check status` read script, and `scope.js ci` judges it. Every named check green merges. While a check is
+pending, ship waits in the background through `scope.js ci --wait`, which reads the check status again every 30
+seconds for up to 60 minutes and ends at the first green, failed, or unjudgeable verdict. A check still pending at
+the deadline refuses, naming the commit, and you run ship again to wait again. A code-host document without the
+read script gets one read, and a pending check refuses at once. superdev never starts, re-runs, or cancels a CI
+run. A failed check refuses and points you to `/superdev:review <scope>`, which
 starts its fix loop from that failure.
 
 ### After the review
@@ -209,4 +212,5 @@ Everything a run's tests read comes from `docs/agents/verification.md` and the o
 - **Markdown your suite reads.** A Markdown file your suite reads or executes, such as a README run as a
   doctest, is covered only when it matches `## Test paths`. A change to one after the review carries with no
   run.
+
 
