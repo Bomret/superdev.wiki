@@ -42,6 +42,7 @@ exactly one bucket, in the order a work session takes them:
 | `awaiting wrap-up` | A merged scope with every criterion settled and every target deployed. Run `/superdev:wrap-up <scope>`. |
 | `in flight` | A run whose ledger stage has not reached the next chain command. Run that command. |
 | `elsewhere` | An open anchor with no run root in this checkout whose run-state snapshot reads a stage past `planned` and short of `shipped`: a run on another machine. The row names the stage and step. Finish the run on the machine that holds it, or, when none does, run `/superdev:implement <feature-label>`, which adopts it. |
+| `claimed` | An open anchor with no run, or a run root at `planned`, assigned only to people other than you. The row names them. It is theirs; `/superdev:implement` asks before taking it over. |
 | `waiting` | A feature that depends on another feature whose anchor is not yet closed. The other feature. |
 | `absorbed` | A triage record that an open anchor's `Absorbs` line names. The row names that anchor. The act is that anchor's own next step. |
 | `likely resolved` | A triage record a closed scope anchor's body names, and no open anchor absorbs. The row names every such closed anchor. Check that anchor, and close the record if the fix holds. |
@@ -83,6 +84,14 @@ snapshot, an anchor with no run-state section, and a store that carries no snaps
 no run root always has. A snapshot whose markers are broken, or whose stage or step the ledger does not
 know, is a `blocked` row naming what could not be read.
 
+A **claimed** row is a feature someone else holds: its anchor carries assignees, and you are none of them
+(**Scope runs** → *Who holds a feature*). The survey reads the assignees of each open anchor from the store. Where the store's anchor listing carries them, it
+reads that listing. Where the listing carries none, as with Forgejo, it makes one read per open anchor. A
+`running`, `elsewhere`, or `blocked` anchor keeps that row whoever holds it, and an unassigned anchor, or one
+assigned to you, routes as before. A triage record a claimed anchor absorbs names the claim instead of
+`/superdev:implement`. A store document without a `## Claim` section, or an identity the survey cannot resolve,
+prints one line above the table and no `claimed` row.
+
 A **stranded run root** is a run that started and was abandoned before it shipped. A run root at stage
 `shipped` sits in one of the two `awaiting` rows until `/superdev:wrap-up` closes it. It sits in
 `deploy resume` instead when an `auto` deploy stopped midway. A run root at stage `closed` gets no row when no open anchor matches it.
@@ -112,7 +121,7 @@ until somebody clears it. A `likely resolved` row ranks behind a ready plan and 
 `needs planning`: closing a fixed record is finishing work. An `absorbed` row is never the recommended move: the absorbing anchor's own row
 is. A `running` row is never the recommended move either, because a second session on the same scope
 collides with the first. An `elsewhere` row is never the recommended move, because the run may be live on
-another machine. A table with no row that can be the move ends with one line saying so, and why.
+another machine. A `claimed` row is never the recommended move, because the feature is someone else's. A table with no row that can be the move ends with one line saying so, and why.
 
 ## When the store does not answer
 
