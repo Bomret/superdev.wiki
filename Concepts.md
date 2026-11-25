@@ -234,3 +234,24 @@ run it makes the outcome `unknown` with a `prepare=` reason, which no reviewer r
 `/superdev:setup` proposes the command from the repository's manifests and lockfiles, or `none`, runs a proposed
 command once in a probe worktree before it writes it, and `setup check` reports a missing section. See ADR 0218
 in the repository's `docs/adr/`.
+
+## Commit convention
+
+The commit convention is your repository's rule for the text superdev writes there: every commit, every merge commit,
+and every pull-request title. It lives in the `## Commit messages` section of `docs/agents/code-management.md`, as one
+prose rule with one example for each of the three kinds.
+
+**Why it exists.** A repository can enforce its own message format with a commit-msg hook, a commitlint config, or a
+review rule. superdev writes commits by your rule, so the hook accepts them and nothing has to bypass it.
+
+**How you set it.** `/superdev:setup` proposes the rule from what the repository already shows: commitlint configs,
+commit-msg hooks, and the subjects of recent commits other than merges and release-bot commits. Conflicting evidence
+appears side by side, and setup writes only the rule you confirm or edit. A repository without the section follows
+Conventional Commits. A later `/superdev:setup` run offers the section to a document that lacks it, and offers to move a
+commit rule written under another heading, since superdev reads only `## Commit messages`.
+
+**What a rule can use.** A rule can name the kind of change a commit makes, the feature's change type, the feature's
+slug (the second segment of its scope branch name), and the slice's or feature's issue reference. superdev never invents a value the rule requires and it was not given.
+
+**When git refuses.** A hook that refuses a commit or a merge stops the run with git's own output. superdev never
+passes `--no-verify` and never rewrites the message to get past the hook. An unattended run, one started with the `--unattended` flag, blocks there.
