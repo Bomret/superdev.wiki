@@ -1,7 +1,7 @@
 A **scope run** is one feature on its way from plan to wrap-up. It lives on one scope branch, works in
 checkouts of its own, and keeps its state in a run root beside your checkout. This page covers the branch
-and its worktrees, how a run starts on the current base, the run lock, the run state the anchor mirrors,
-the guards, the run trace, and when a run root is removed.
+and its worktrees, how a run starts on the current base, the run lock, who holds a feature, one feature across
+repositories, the run state the anchor mirrors, the guards, the run trace, and when a run root is removed.
 
 ## The scope branch and its worktrees
 
@@ -95,6 +95,32 @@ the assignment gets one report, and the run continues. A store document without 
 check, says so once, and names the `/superdev:setup` re-run that adds it. The second read narrows the window in
 which two people starting one unassigned feature both claim it, but it cannot close it: no slice store offers a
 conditional assignment.
+
+## One feature across repositories
+
+A Jira project several repositories share marks each issue with its repository's **Repository component**. One
+epic can then carry slices for several repositories: a **shared anchor**. Each repository runs its own scope
+against it, from its own checkout, and owns only its own slices and the Definition-of-Done lines they deliver.
+
+- **Planning.** `/superdev:plan` plans every repository whose checkout you name on this machine, each slice under
+  its repository's component, and refuses a sibling it cannot use, naming why. A repository elsewhere joins later
+  through `/superdev:plan`'s extend, run in that repository: it finds the epic, adds its component, and appends
+  its own slices and lines.
+- **The Definition of Done.** A line tagged with slices belongs to the repository whose slices it names. A
+  `scope` or `docs` line names its repository: `scope (Billing API)`, `docs (Web)`. Each repository carries its
+  own `Reachable:` and `Release risk:` lines. `/superdev:implement` keeps only its own lines in the run's
+  `dod.md`, and stops on a line whose owner it cannot tell, naming the line and how to fix it on the epic.
+  Ticks never touch another repository's line.
+- **Waiting on a sibling.** A slice may wait on another repository's slice under the same epic. It starts once
+  that slice is closed. A run whose every remaining slice waits stops and names each open sibling slice.
+- **Closing.** `/superdev:wrap-up` closes its own repository's slices. It closes the epic only once every slice in
+  every repository is closed and every line is settled. Until then it leaves the epic open and names what
+  remains, and `/superdev:status` shows the run as waiting on those repositories, or ready for wrap-up.
+- **Paths.** A run works in its scopetree, so a relative path to a sibling checkout does not reach it. Name a
+  sibling checkout by its absolute path.
+
+A repository with no Repository component sees none of this. Its Definition of Done, tags, and close stay as they
+are.
 
 ## Run state on the scope anchor
 
