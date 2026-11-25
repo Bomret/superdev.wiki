@@ -246,6 +246,13 @@ as `absorbed`, and no other plan offers it. `/superdev:wrap-up` closes each abso
 met. Before any command creates a triage record, it reads the open ones: a record that plainly states the same
 defect gets a comment, not a twin.
 
+A record you absorb shows the scope working on it from the moment plan files the scope. Plan posts a comment on
+the record naming the scope anchor and the feature label. On Jira, plan also links the record to the anchor with
+the issue link type the store document names as its **Absorbs link type**, which `/superdev:setup` asks for. The
+link never makes the record a slice dependency. Without that value, the record gets the comment only, and plan
+names `/superdev:setup` once. An extension connects only the records it newly absorbs. Plan changes no status,
+label, or parent on the record: `/superdev:wrap-up` still closes it when the scope ships.
+
 ### The slice assignee
 
 Every issue a run creates carries an assignee, because sprint boards and "assigned to me" filters key on it. The
@@ -319,6 +326,7 @@ shows every shipped scope with a criterion observed false. The repair is an ordi
 anchor, label (`fix/<scope>-repair` by default), branch, and Definition of Done, linked back by a
 `**Repairs:** #<original anchor>` line. It changes nothing on the original. Once the repair is wrapped up, run
 `/superdev:verify-ship` on the original, which ticks the criterion that now holds.
+
 
 
 
