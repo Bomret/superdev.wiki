@@ -13,7 +13,9 @@ verification step.
 
 `/superdev:plan` tags every criterion with the slice ids that deliver it, `scope` when no single slice does,
 or `docs` when its deliverable is `AGENTS.md` text. The tag decides which criteria a slice's report *can*
-tick. The report decides whether they *do*.
+tick. The report decides whether they *do*. On an epic that several repositories share, a `scope` or `docs`
+tag names the owning repository's component, as in `scope (Billing API)`, so each repository settles only
+its own lines (**Scope runs**, *One feature across repositories*).
 
 ## Who ticks, and when
 
