@@ -230,5 +230,18 @@ base commit and the branch commit that the check tested. While both commits stay
 check, so a finished turn does not repeat it. A moved base or a moved branch runs the check again. The file does not
 count toward the seven days, and a gone branch still removes the run root.
 
+`/superdev:abandon` removes a run root earlier than this hook does (**Abandoning a run**).
+
 `/superdev:status` collapses a `shipped` or `closed` scope to one line. To keep a run root past the seven days, copy
 it elsewhere first.
+
+## Abandoning a run
+
+`/superdev:abandon <target>` drops work you no longer want before it ships. The target is a local intent file, an intent record, or a run from `planned` through `submitted`. It starts only when you type it and needs an attended session. A `shipped` or `closed` run, and a run whose pull request merged, goes to `/superdev:wrap-up` instead.
+
+- **The inventory.** The command resolves the target and prints everything it owns locally: the worktrees, the slice and scope branches, the run-state ref, drafts, staged pages, and the run root. Each item that would lose work carries a mark, such as uncommitted changes or commits no other branch holds. A read that fails or times out is marked unknown and never reads as safe.
+- **One question.** You confirm the whole inventory once. A branch deletes whether or not the base contains it, so that question is the only guard.
+- **The teardown.** The command closes the pull request unmerged, closes this repository's open slices and any intent record as abandoned, then closes the scope anchor too. On a shared anchor, which several repositories' runs use, it closes no anchor: it notes each of this repository's own Definition-of-Done lines as abandoned and leaves the anchor open. It then deletes the items in the inventory. A remote branch that moved since the inventory keeps its commits. A rerun finishes what an earlier run left, because the run root stays while any item remains.
+- **A run in use.** A run lock younger than an hour makes the command stop.
+
+Run it from your main checkout, because the teardown removes the run's worktrees.
