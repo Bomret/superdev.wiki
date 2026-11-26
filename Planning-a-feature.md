@@ -9,7 +9,9 @@ visuals, the inline off-ramp, the records a plan reads and writes, the invariant
 **Every option is vetted.** When `/superdev:brainstorm` or `/superdev:plan` asks you to choose, every option
 has already been checked. A claim about your repository is checked in the repository, and a claim about a
 library or service against its official documentation. An option that fails a check is dropped, and a claim
-that cannot be checked is labeled as an assumption. A short paragraph before each question shows that
+that cannot be checked is labeled as an assumption. A past reject is no failed check: an `.out-of-scope/` entry,
+an ADR's considered option, or an earlier non-goal never drops an option on its own. The option stays offered,
+names the reject with its horizon and the goal it lost under, and you decide. A short paragraph before each question shows that
 evidence. A question offers at most two options, one marked as recommended. When only one survives, the agent
 states it with its reason and does not ask, and you can object in any later turn. Questions with a fixed set
 of choices keep it, such as the release question or a setup decision.
@@ -34,11 +36,21 @@ register entry too.
 
 The sort turns on what a commitment constrains, not on whether it is testable: "this tool serves agents, not
 humans" binds a hundred decisions and is no single testable rule. Plan deletes a seeded intent only when every
-rejected direction and every commitment it carried has a durable home or a reason said out loud.
+dropped direction and every commitment it carried has a durable home or a reason said out loud.
 
-**Rejected directions get a home.** A rejected approach lands in the relevant ADR's `Considered options`. A
-rejected scope becomes an epic `## Non-goals` entry, or an exclusion in the lone slice's `spec` on a
-single-slice plan.
+**Every cut carries its horizon.** A brainstorm aims at one run goal, the milestone this run reaches, which is
+not the product's final shape. Every cut a brainstorm or a plan makes leads its line with a horizon:
+`- **Deferred:** <what> — <why outside this goal>` for something a later run may build, or
+`- **Rejected:** <what> — <durable reason>` for something wrong whatever the goal. The agent proposes each
+horizon, and you confirm each `Rejected`. A cut you did not confirm, a cut with no horizon, and a cut whose
+horizon is uncertain all read as deferred.
+
+**Dropped directions get a home by horizon.** A rejected approach you confirmed lands in the relevant ADR's
+`Considered options`. A rejected scope and every deferral become an epic `## Non-goals` entry led by its
+horizon, or an exclusion in the lone slice's `spec` on a single-slice plan. An ADR never holds a deferral. A
+seeded `Rejected` direction stays settled unless the interview overturns it, and a seeded `Deferred` one stays
+outside the plan unless you widen the scope. When a later plan of the same feature builds a deferred non-goal,
+the plan rewrites that non-goal in place.
 
 ## The criteria every plan carries
 
@@ -334,9 +346,3 @@ shows every shipped scope with a criterion observed false. The repair is an ordi
 anchor, label (`fix/<scope>-repair` by default), branch, and Definition of Done, linked back by a
 `**Repairs:** #<original anchor>` line. It changes nothing on the original. Once the repair is wrapped up, run
 `/superdev:verify-ship` on the original, which ticks the criterion that now holds.
-
-
-
-
-
-
