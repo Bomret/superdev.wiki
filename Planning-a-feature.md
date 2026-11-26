@@ -189,6 +189,12 @@ changes, or deletes: its kind in the implementation language's word, its name in
 in a browser, correct it, and decomposition starts only on the design you approved. The page is plain HTML with
 inline style, works offline, and never enters the epic, the pull request, or the knowledge base.
 
+**A prototype detour.** The plan interview and `/superdev:brainstorm` recommend a prototype when a question turns on seeing or running something (ADR 0286). Such a question asks how a screen looks or a flow feels, which of several variants reads better, or whether a state model or data shape survives real data. The interview recommends the detour only where the repository can build an artifact you can open or run. On your yes, the interviewing session builds the prototype itself, and your judgment of the running prototype answers the question. While you judge it, only that question and the questions that depend on it wait.
+
+The prototype lives in its own worktree, `.superdev/prototypes/<slug>` under the main working tree, on a `prototype/<slug>` branch. The branch starts at the base branch, or at the current commit when the repository records no base branch. Your checkout, the base branch, and a scope branch receive no prototype file and no commit. A cut that git refuses builds nothing, and the interview shows git's output. When the detour ends, the session commits the prototype, removes the worktree without force, and keeps the branch. A worktree that git will not remove, or a prototype left uncommitted, stays with its branch, and the interview names both.
+
+In a plan, the validated decision becomes the answer to the question. The `spec` of the slice it shapes carries a `Prototype: prototype/<slug>` line. An ADR the decision earns names the prototype branch. In brainstorm, the decision goes into the intent file. A declined, inconclusive, or abandoned detour returns its question to the interview, or parks it. A parked question names the prototype branch only when the detour cut one. A prototype answers one open question during the interview. The design sketch draws the whole held design after the interview.
+
 **The epic's visuals** serve the person reviewing the plan. Above the lite tier, a `## Slice graph` section draws
 the `depends-on` graph as a mermaid flowchart when the graph is not a single chain, and a `## Touch map` section
 lists the files parallel slices both edit. Plan states its verdict on both in one line, and a word from you
