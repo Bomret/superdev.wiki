@@ -212,6 +212,21 @@ When the base branch does not hold the scope branch, or the test cannot decide, 
 that the branch stays and why. A branch that fails to delete is reported per ref, with the git command to run by
 hand. Such a report never stops the close.
 
+### Delete the prototype branches
+
+Wrap-up then deletes every prototype branch the plan pushed for this run, with `scope.js prototype push --delete`. It
+asks no question, and it deletes them whatever happened to the scope branch.
+
+- **The remote branch.** The delete holds only while the remote branch is still at the commit the plan pushed. A
+  branch that moved since, or one the remote refuses to delete, stays, and wrap-up shows the git command to delete it
+  by hand. A repository with no remote configured deletes nothing remote and shows that command for each branch.
+- **The local branch.** Wrap-up deletes the local `prototype/<slug>` only in the clone that runs it, and only while it
+  still points at the pushed commit. A branch you moved on, or one checked out in a worktree, stays.
+- **Again.** A second wrap-up reads each deleted branch as gone. A sibling repository on a shared anchor holds no
+  record of the push, so its wrap-up deletes no prototype branch.
+
+A branch that stays never stops the close. A prototype branch nobody pushed stays yours.
+
 Wrap-up then removes the run lock. The stage becomes `closed`. When staged knowledge-base pages wait, the command
 it prints is `/superdev:publish-kb <scope>`.
 
