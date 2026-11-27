@@ -15,7 +15,7 @@ verification step.
 or `docs` when its deliverable is `AGENTS.md` text. The tag decides which criteria a slice's report *can*
 tick. The report decides whether they *do*. On an epic that several repositories share, a `scope` or `docs`
 tag names the owning repository's component, as in `scope (Billing API)`, so each repository settles only
-its own lines (**Scope runs**, *One feature across repositories*).
+its own lines ([Scope runs](https://github.com/Bomret/superdev/wiki/Scope-runs), *One feature across repositories*).
 
 ## Who ticks, and when
 
@@ -32,8 +32,8 @@ tier acting as its own. The run root's `dod.md` is authoritative.
 - **Review.** Every scope passes `/superdev:review`. The review copies the ticks from `dod.md` onto the
   anchor's own checklist, and the final reviewer judges every criterion, ticked or not. A broken one is
   unticked and repaired through the fix loop. A `holds` verdict can tick a criterion straight from its own
-  evidence. A criterion that names the test suite is judged against the scope's one full-suite run, the
-  review's exit run.
+  evidence. A criterion that names the test suite is judged without a review run: the review
+  starts no full-suite run, and `/superdev:ship` takes the scope's full-suite evidence.
 - **Document.** `/superdev:document` re-checks the ticks its own commits could touch, unticks a broken one
   with a note, and settles every open `docs` criterion (see below).
 - **Ship and after.** `/superdev:ship` ticks nothing. A criterion still at the verification ceiling rides
@@ -140,3 +140,4 @@ settles it instead of the review.
 
 Knowledge-base criteria keep the `ceiling` verdict: the doc pass only stages pages, and
 `/superdev:verify-ship` checks them once `/superdev:publish-kb` has published them.
+
