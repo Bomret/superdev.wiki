@@ -43,7 +43,7 @@ the remote base into the scope branch before its first slice:
 4. It merges the fetched commit into the scope branch, in the scopetree, and records the fetched commit in the
    ledger.
 
-The run runs no test suite here. The scope review's exit run tests the merged base with every slice, and shows a test the base broke (**Tests**). A slice that meets such a failure names it and
+The run runs no test suite here. The full-suite evidence `/superdev:ship` takes for the head it merges tests the merged base with every slice, and shows a test the base broke ([Tests](https://github.com/Bomret/superdev/wiki/Tests)). A slice that meets such a failure names it and
 does not fix it.
 
 **Why the run records the fetched commit.** Review, the doc pass, and run handoff look at this scope's own
@@ -72,7 +72,7 @@ that keeps working stays live however long it runs. The refresh creates no lock 
 - **`/superdev:implement`** asks before it joins a busy run past the `planned` stage.
 
 A run that writes no trace line for over an hour reads as crashed while it works, and a session end leaves the lock
-fresh for an hour. The lock names no session.
+fresh for an hour, so `/superdev:implement` in a new session asks before it joins the run until that hour has passed. The lock names no session.
 
 ## Who holds a feature
 
@@ -90,7 +90,7 @@ stops two people from building one feature twice.
 
 You are the account `.superdev/info.json` names under `issue-tracker.assignee`, or the slice store login's own
 account when none is named. `"assignee": "none"` stops superdev from assigning issues, never from checking a
-claim. A login matches whatever its letter case. Claiming is best-effort: a store that refuses or silently drops
+claim: the claim checks then resolve you through the slice store's own call for the logged-in account. A login matches whatever its letter case. Claiming is best-effort: a store that refuses or silently drops
 the assignment gets one report, and the run continues. A store document without a `## Claim` section skips the
 check, says so once, and names the `/superdev:setup` re-run that adds it. The second read narrows the window in
 which two people starting one unassigned feature both claim it, but it cannot close it: no slice store offers a
@@ -144,7 +144,7 @@ that merged after the last publish is not built twice.
 Each slice-store backend states its snapshot in its own `## Run state` section, and its body write in its **Edit an
 issue's body** rule, both written by `/superdev:setup`. Jira carries no snapshot, because its description field
 cannot hold the section's markup. The Definition-of-Done checklist is ticked on every backend
-(**Definition of Done and verification**).
+([Definition of Done and verification](https://github.com/Bomret/superdev/wiki/Definition-of-Done-and-verification)).
 
 ## What the guards check
 
@@ -230,7 +230,7 @@ base commit and the branch commit that the check tested. While both commits stay
 check, so a finished turn does not repeat it. A moved base or a moved branch runs the check again. The file does not
 count toward the seven days, and a gone branch still removes the run root.
 
-`/superdev:abandon` removes a run root earlier than this hook does (**Abandoning a run**).
+`/superdev:abandon` removes a run root earlier than this hook does ([Abandoning a run](https://github.com/Bomret/superdev/wiki/Scope-runs#abandoning-a-run)).
 
 `/superdev:status` collapses a `shipped` or `closed` scope to one line. To keep a run root past the seven days, copy
 it elsewhere first.
@@ -245,3 +245,4 @@ it elsewhere first.
 - **A run in use.** A run lock younger than an hour makes the command stop.
 
 Run it from your main checkout, because the teardown removes the run's worktrees.
+
