@@ -13,8 +13,8 @@ integrated scope once, at ship, on the exact head it merges.
   The loop names the slice base as a ref, `scope.js test focused --since <ref>`, and the verb takes the paths from git:
   committed and uncommitted changes plus untracked files git does not ignore. It runs before the fail-to-pass run. On a plan of more than three slices, the slice reviewer runs them again on
   its own. On a plan of three slices or fewer, the run builds each slice inline and runs its tests before it
-  commits the slice. No slice runs the full suite. Every test run passes Bash's `timeout` at its ceiling, 600000 ms or the higher
-  `BASH_MAX_TIMEOUT_MS`, and runs in the foreground. Only a run that can outlast that ceiling runs in the background.
+  commits the slice. No slice runs the full suite. Every test run, in the main session and in a subagent, runs in the background,
+  and the run waits it out (**One run at a time**, below).
 - **The scope review.** `/superdev:review` starts no full-suite run. At entry it reads two kinds of red
   evidence: a red suite record at the tip or an ancestor of it, and a failed named CI check on the pull
   request's head. Review raises that check only where the head is the tip or an ancestor of it. A later passing run
@@ -30,6 +30,27 @@ integrated scope once, at ship, on the exact head it merges.
 
 A slice that meets a failing test it did not cause names it and fixes nothing. The review's fix loop repairs
 it. A merge or pull you make yourself, outside a superdev run, runs no test command.
+
+### One run at a time
+
+Several superdev sessions, and the parallel implementers inside one run, can test one repository on one machine at
+the same moment. Their combined load slows every run and fails some falsely, and two runs can clash on a fixed port or
+one local database. So each repository has a pool of **test slots**, one by default, shared by its main checkout and
+every worktree superdev creates. Each `scope.js test`, `scope.js fail-to-pass`, and `scope.js prepare` call holds a
+slot while its command runs, and a call that finds none free waits.
+
+- **Where you meet it.** A waiting call prints one line on stderr, such as `test: waiting for a test slot; held by
+  test in <tree> (pid <pid>), record <path>`, naming the run it waits on and the file that records it.
+- **What the wait changes.** Nothing a run records: its duration, tree state, outcome, and exit status read as they
+  would with no wait. A fail-to-pass check takes its slot before any of its bounds starts.
+- **A run that died.** Its slot frees on its own: a record whose process is gone, or one from before a reboot, is taken
+  over by the next waiter. On macOS and Linux, a test command that outlives its superdev process keeps the slot until
+  it ends.
+- **Calls that wait for nothing.** A refused call, a preparation whose earlier result still holds or that has no
+  command, and a fail-to-pass check settled from earlier runs run no command and take no slot.
+- **The background wait.** Because a run may wait for a slot first, every test run, fail-to-pass check, and
+  preparation runs in the background with its exit status written to its output file, and the session checks for that
+  line at most every 170 seconds. Bash's 600000 ms ceiling never ends a run that waits or runs long.
 
 ### CI as the full suite
 
@@ -209,8 +230,12 @@ Everything a run's tests read comes from `docs/agents/verification.md` and the o
 - **Fail-to-pass bounds.** Two keys of `.superdev/info.json` change the verb's bounds:
   `verification.failToPassFloorMs` (the 10-second floor) and `verification.failToPassControlMs` (the first
   run's bound, 300000 ms by default).
+- **Test slots.** `verification.testSlots` of `.superdev/info.json` sets how many runs of the repository may
+  run at once on this machine, a whole number from 1 to 64, 1 when unset. `/superdev:setup` asks for it. More than
+  one slot lets runs clash on fixed ports, databases, or containers they share again.
 - **Markdown your suite reads.** A Markdown file your suite reads or executes, such as a README run as a
   doctest, is covered only when it matches `## Test paths`. A change to one after the review carries with no
   run.
+
 
 
