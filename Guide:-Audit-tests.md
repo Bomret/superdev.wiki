@@ -42,6 +42,16 @@ Add a `## Timing command` section to `docs/agents/verification.md` with the comm
 the first two as the full and focused test commands. A fenced timing command would be run
 as the focused suite in any repository that configures no focused command.
 
+The audit runs the command through the test verb's timing kind, `scope.js test timing`, never on its own.
+So the timing run holds a test slot like every other superdev test run: at the default of one slot it never
+runs beside another superdev test run of the same repository, whose load would inflate the very durations it
+measures. Where your runner prints no per-test durations, the total the audit reports is the command's own
+run time, which the verb prints as `test: timing ran <ms> ms` and which leaves out any wait for the slot. The
+report says when its durations may include other runs anyway: when `verification.testSlots` in
+`.superdev/info.json` allows more than one run at once, or when the run held no slot. You can run the same
+timing run yourself with `node <plugin root>/scripts/scope.js test timing`; it refuses, naming
+`## Timing command`, when the section holds no command.
+
 `/superdev:setup` proposes this command for a runner that reports durations, and records the reason when
 your runner reports none. Without the section, a run still reports — the cost audit labels itself
 `unmeasured` and ranks its findings by judgment instead of by seconds. The gap audit needs no timing.
