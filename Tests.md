@@ -46,6 +46,10 @@ slot while its command runs, and a call that finds none free waits.
 - **A run that died.** Its slot frees on its own: a record whose process is gone, or one from before a reboot, is taken
   over by the next waiter. On macOS and Linux, a test command that outlives its superdev process keeps the slot until
   it ends.
+- **The test audit's timing run.** `/superdev:review-tests` runs the repository's timing command through
+  `scope.js test timing`, so it holds a slot too, and the run time it reports leaves out the wait. A run of that
+  kind records a `timing` run line, which no suite record, carry, or red-evidence check counts as a run of the full
+  suite.
 - **Calls that wait for nothing.** A refused call, a preparation whose earlier result still holds or that has no
   command, and a fail-to-pass check settled from earlier runs run no command and take no slot.
 - **The background wait.** Because a run may wait for a slot first, every test run, fail-to-pass check, and
