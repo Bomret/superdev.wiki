@@ -255,3 +255,15 @@ slug (the second segment of its scope branch name), and the slice's or feature's
 
 **When git refuses.** A hook that refuses a commit or a merge stops the run with git's own output. superdev never
 passes `--no-verify` and never rewrites the message to get past the hook. An unattended run, one started with the `--unattended` flag, blocks there.
+
+## Test slots
+
+A test slot is one place in a repository's pool of test runs that may run at once on this machine. The
+`scope.js test`, `scope.js fail-to-pass`, and `scope.js prepare` calls of the main checkout and of every worktree
+share the pool, and a call waits while every slot is held. Two repositories never wait on each other.
+
+You size the pool per machine with `verification.testSlots` in `.superdev/info.json`, a whole number from 1 to 64.
+Unset, the count is 1: most test runners already use every core, so one run at a time is close to the machine's
+throughput and free of port and database clashes. Raise it only when your suite's runs share no fixed port,
+database, or container. `/superdev:setup` asks for the count. The **Tests** page covers what a waiting run shows
+and how a dead run's slot frees.
