@@ -110,14 +110,14 @@ tooling drops out, and your confirmed descriptions of still-present components a
 ## Verification
 
 Verification is the repo's own test command, recorded in `docs/agents/verification.md` by
-`/superdev:setup`. It is the suite the scope review runs once at its exit, over the integrated scope, and
-the suite ship's moved-base gate runs. No hook runs it on a merge, and `/superdev:implement` never runs it. Omit it and no
-step runs a suite.
+`/superdev:setup`. It is the suite `/superdev:ship` takes as evidence for the head it merges, run locally or
+read from named CI checks (see [Tests](https://github.com/Bomret/superdev/wiki/Tests)). `/superdev:review` and `/superdev:implement` run no full suite, and no hook runs
+one on a merge. A repo with no `docs/agents/verification.md` has no suite, and no step runs one.
 
 The file carries up to two fenced code blocks, taken by position. The first is the **full command**, run
 verbatim. The optional second is the **focused command**: the one every step inside the implement loop
-runs — the implementer's TDD increments, the lite tier's inline loop, the slice-reviewer's re-run, and the
-documentation step over its own doc commits.
+runs — the implementer's TDD increments, the lite tier's inline loop, and the slice-reviewer's re-run. The
+documentation step runs no test command.
 
 What makes a command the focused one is that it **costs less than the full suite**, not that it narrows
 by path. Three shapes qualify, and setup picks among them from the runner it detects:
@@ -139,12 +139,11 @@ subset exists to name. Setup records which case applied, as prose beside the sin
 a fenced reason would be read as the focused command itself. Every caller then runs the full command,
 which is what a repo configuring nothing keeps.
 
-The **full suite** runs once for every scope, at the exit of `/superdev:review`, whatever the scope's slice
-types. No scope skips `/superdev:review` (ADR 0091). At its entry the review runs the focused command over
-the files the scope changed and hands that result to `final-reviewer`. Once the verdict comes back clean,
-the review runs the full command, unless a recorded result the tip still earns covers it. That run tests
-every slice and every base merge together. A red result opens one more fix cycle under the review's cap.
-`/superdev:implement` runs no full suite at all. See ADR 0191 in the repository's `docs/adr/`.
+The **full suite** runs once for every scope, at `/superdev:ship`, after the pull request opens and on the exact
+head ship merges. Where `docs/agents/verification.md` lists named CI checks in a `## CI` section, ship reads
+those checks instead and runs no suite locally. Otherwise ship runs the full command on that head, unless a
+recorded green result or a carry the tip still earns covers it (ADR 0255). `/superdev:review` starts no
+full-suite run, and a fix cycle's implementer runs its own focused tests. `/superdev:implement` runs no full suite at all.
 
 An optional `## Timing command` section holds a command reporting what the suite's tests cost. It lives
 in a backtick span rather than a fence, so it never lands in the focused slot, and a test audit is its
