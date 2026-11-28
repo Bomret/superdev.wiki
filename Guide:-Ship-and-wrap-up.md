@@ -88,6 +88,8 @@ runs. A Mark ready call that fails merges nothing, and ship reports whether the 
 Ship pushes and fetches through the remote that the `Remote:` value of `docs/agents/code-management.md`
 names. A document with no `Remote:` value stops ship before it pushes or fetches anything, and the refusal
 points you to `/superdev:setup`.
+A `docs/agents/code-management.md` that exists but cannot be read is reported with the read failure named,
+never read as a document with no `Remote:` value.
 
 When base has moved since the last green result, ship merges base into the scope branch. With named CI checks,
 it pushes the merged tip and waits for the named checks on it once the pull request shows the new commit. Without them, it
