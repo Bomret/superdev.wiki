@@ -16,8 +16,10 @@ The sweep runs four read-only legs over the tree and merges what they find into 
 | Tests | Dead and expensive tests, ranked by measured cost |
 | Configuration | Config documents that are absent, and configured facts the repository no longer supports |
 
-It then puts the judgments to you in a single round, and writes the ones that survive as a plan-ready
-intent record in the slice store. Run `/superdev:plan` on that record and the findings become slices.
+It then puts every judgment to you, in rank order, across as many questions as it takes, and writes the
+ones that survive as a plan-ready intent record in the slice store. A question you leave unanswered does not
+drop its judgments: they reach the intent labelled `unanswered`. Run `/superdev:plan` on that record and the
+findings become slices.
 
 ## Running it
 
@@ -28,8 +30,21 @@ intent record in the slice store. Run `/superdev:plan` on that record and the fi
 
 With no argument the sweep covers the whole tree. A path narrows the code and test legs to that subtree;
 the documentation and configuration legs always read their own fixed set regardless. This is how you
-handle a repository too large to read in one pass — the sweep tells you when it hits that ceiling, and
-names what went unread rather than reporting silently on a fraction.
+handle a repository too large to read in one pass.
+
+## What went unread
+
+Before the legs run, the sweep makes a size caution, the forecast: which subtrees one pass would likely
+miss. A forecast is a guess, so the report checks it afterwards. Each reader the legs dispatch ends its report with an `Unread:` line:
+`none`, or each path it did not read in full. The report's **Swept set, reconciled** table holds one row per
+leg: the leg's own set, what the forecast named, what the leg reported, the unread paths the forecast missed,
+and the forecast subtrees the leg read after all. A leg that returns no line reads `not reported`, never
+`none`. The configuration leg reads its small fixed set whole and shows `exempt`.
+
+For each unread path the report names a narrower `/superdev:sweep <path>` that would cover it (a narrowing
+pointer), or says that none exists: the documentation leg reads its fixed set whatever the path. The table
+and these pointers
+appear even when nothing survives, and the intent record carries them.
 
 ## It writes nothing
 
@@ -49,3 +64,4 @@ before handing the repository to someone else, or on whatever interval your drif
 
 For a single change, `/superdev:review` is the faster answer. The sweep earns its cost when the question
 is about the repository rather than about a diff.
+
