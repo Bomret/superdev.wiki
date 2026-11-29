@@ -106,6 +106,19 @@ refuses. Before the merge, it prints the pull request, its head, the base, and t
 squash-merges through the host, pinned to the local tip whose evidence it read. The host still decides approvals and
 branch protection, and ship never forces past them.
 
+The host can still refuse the merge, for example because branch protection requires a check that
+`## CI` does not name, such as a lint check. Ship then reads every check reported on the tip once. Where one is
+still pending, ship tells you the host's refusal message and waits for the reported checks in the background,
+up to 60 minutes, under the consent you already gave. A refusal that no check can lift, such as a conflict or an
+unmet approval, lets you stop the wait. Ship retries the same pinned merge exactly once when the checks finish
+and also when the wait reaches its deadline. The host decides whether the retry lands. A retry the host refuses
+again names each check that is pending, failed, or finished, with its link. A pull
+request someone merged by hand during the wait is adopted as merged. Where no reported check is pending, ship
+relays the host's refusal and says that it found no pending check. The wait needs the check-status read script:
+without it, ship names the pending checks and points you to `/superdev:setup`. A wait that is stopped, or whose
+reads fail three times in a row, retries nothing: run ship again. A merge call that gets no answer from the host
+starts no wait; ship reads the pull request again, because the merge may have landed.
+
 After the merge, the stage becomes `shipped`, and ship applies the deploy posture. Ship closes no anchor
 and removes no checkout, worktree, or lock. It then picks the next command: `/superdev:verify-ship <scope>`
 while a criterion is left to verify, and `/superdev:wrap-up <scope>` when nothing is.
