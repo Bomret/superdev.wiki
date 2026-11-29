@@ -23,11 +23,14 @@ through chains on from there, and one conversation runs a scope from implement t
   `/superdev:submit-pr`.
 - **`/superdev:submit-pr`** gates on the stage, asks once about a step that has not run or a defect that stands
   unresolved, pushes the scope branch, and opens the pull request. It runs no test, and writes `submitted`.
-  It asks once whether to ship, and your yes starts `/superdev:ship`. Where your repository names CI checks, the
-  question says that ship waits up to 60 minutes for them.
+  On an attended run it asks once whether to ship, and your yes starts `/superdev:ship`. Where your repository
+  names CI checks, the question says that a yes merges once every named check is green, and that ship waits up to
+  60 minutes for them where the code-host document carries the check-status read script.
 - **`/superdev:ship`** takes the scope's full-suite evidence on the head it merges: every named CI check green,
   or its own local run of the full command where none is named. While a check is pending it waits in the
-  background, up to 60 minutes, and refuses when a check fails or is still pending at the deadline. It merges the pull request, pinned to the tested head, deploys the merge under the
+  background, up to 60 minutes, where the code-host document carries the check-status read script, and refuses
+  when a check fails or is still pending at the deadline. Without the read script it reads the check status once,
+  and a pending check refuses. It merges the pull request, pinned to the tested head, deploys the merge under the
   repository's deploy posture (**Guide: Deploy after the merge**), and starts `/superdev:verify-ship` while a
   criterion is left to verify, `/superdev:wrap-up` otherwise.
 - **`/superdev:verify-ship`** observes the deployed system and settles the criteria only it can show. When every
