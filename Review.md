@@ -117,6 +117,15 @@ the controlled writing standard that hold for a model reader. Those sections cov
 definitions, procedures, headings, lists, and punctuation, and they exclude the word limits. Every form finding
 is Minor, and a scope re-review left with only Minor overlap and form findings ends the fix loop.
 
+**What the reviewer left unread.** A reviewer handed a large change can run out of room before it has read
+all of it, and a report written from part of a change reads as complete. So the whole-scope reviewer ends every
+report with one `Unread:` line: `none`, or each changed file it did not read in full. `/superdev:review`
+relays that line at the end of every report, adding the untracked files a sweep's code leg leaves outside its
+range. A report that carries no line reads `not reported`, and a review that dispatched no reviewer reads
+`not run` with its reason. Neither is ever shown as `none`. On a scope review the line names the range it
+covers, so a re-review that read only the last fix's commits never reads as covering the whole scope. An
+unread file is no finding: the line changes no verdict and stops no run.
+
 **Severities.** Findings are sorted into Critical, Important, and Minor. A criterion the scope reviewer calls
 broken is a Critical finding, and the controller unticks it with a note before anything is fixed.
 
@@ -287,6 +296,7 @@ owning place, and other documents link there. `/superdev:document audit` reads t
 `unverified:`. In the superdev repository itself, the maintainer-only `drift-check` runs under
 `node scripts/run-tests.js`: it checks mechanical facts, such as a link that resolves or an ADR number that is
 unique, and fails on forbidden forms in shipped prose, never on how a clause is worded (ADR 0153).
+
 
 
 
