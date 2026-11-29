@@ -28,6 +28,21 @@ node scripts/run-tests.js --related {paths}
 
 Keep everything else unfenced. A watch command, a coverage command, sample output, or the reason for a repeated command stays as prose or in a backtick span. A fenced one lands in the focused slot, and every step then runs it as the focused command. A third fence is read as nothing.
 
+`/superdev:setup` also checks that the full command reaches every test framework the repository holds. It finds
+each framework in the tracked files, outside vendored, dependency, and fixture trees, by a runner's config file, a
+test-file spelling such as `*.bats` or `*_test.go`, or a runner among a manifest's dependencies. It then follows
+the full command, or the whole-repo command where one is configured, through the scripts it resolves to, and runs
+nothing. A framework the command does not reach is named with its evidence, and setup proposes a command that
+reaches all of them. To leave a framework out on purpose, keep an unfenced line beside the first fence:
+
+````markdown
+Excludes: bats — the shell tests run only in the release workflow
+````
+
+`/superdev:setup check` reports an unreached framework as drift unless such a line names it. Where setup cannot
+follow a command to the end, it says so and reports no gap. Its test-paths proposal also covers the test-file
+pattern of every framework it found, and an answer of "No suite" beside framework evidence is checked once.
+
 Two optional sections follow the same rule, each holding one command in a backtick span. `## Timing command` is read only by a test audit (**Guide: Audit tests**). `## Whole-repo command` is described below.
 
 ## What runs where
