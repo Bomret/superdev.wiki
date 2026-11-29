@@ -68,8 +68,8 @@ Five categories, ranked by cost:
 | Dead or ignored test | A test whose subject is gone, or which the runner skips |
 | Expensive test | A measured duration out of proportion to what the test proves |
 
-The whole test tree is read in one pass, because a redundant pair has two halves and a split read sees
-only one of them.
+One auditor reads the test tree in one pass and never splits it, because a redundant pair has two halves
+and a split read sees only one of them. Any part too large for that pass is named in the `Unread:` line.
 
 ## What the gap audit reports
 
@@ -87,7 +87,13 @@ internal ones. Each finding carries a one-line reason for its rank.
 
 The gap audit reads statically, so every finding is labelled `static`: a judgment from reading the code,
 not a coverage measurement. A large source set is split into directory batches that are read in
-parallel. A batch that could not be read is named in the report.
+parallel.
+
+Both auditors end their reports with an `Unread:` line: `none`, or each file they did not read in full. The
+report carries one combined line: each audit's and each batch's paths, every batch that never returned, and
+any part of the test tree too large to sweep. An audit that did not run, such as a cost audit over a
+repository with no tests, reads `not run` with its reason, never `none`. "The suite earns its runtime." and
+"No test gaps found." appear only when nothing went unread.
 
 ## Agreeing with it
 
@@ -111,3 +117,4 @@ and writes nothing. A run where one audit finds nothing says which.
 
 `/superdev:sweep` runs the same two audits as its test leg, and ranks the gap findings alongside the
 other legs' findings.
+
