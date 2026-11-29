@@ -47,8 +47,8 @@ verification ceiling as a checkbox. The pull request's number lands in the ledge
 The run stays standing: the scope checkout, the slice checkouts, the run lock, and the open anchor all
 remain. It asks one question: ship it now? The question names the pull request and says nobody has reviewed it.
 A yes merges it through `/superdev:ship`, exactly as typing the command does, so review it first and answer then.
-Where CI checks are named, the question says that ship waits up to 60 minutes for them and merges once every one
-is green. Any other answer prints `/superdev:ship <scope>` for later. An unattended run asks no ship question. You can still fix a submitted scope: `/superdev:review <scope>`
+Where CI checks are named, the question says that a yes merges once every one is green, and that ship waits up to
+60 minutes for them where the code-host document carries the check-status read script. Any other answer prints `/superdev:ship <scope>` for later. An unattended run asks no ship question. You can still fix a submitted scope: `/superdev:review <scope>`
 re-runs the review, and starts from a red suite record or a failed named check.
 
 ## Merge the pull request
