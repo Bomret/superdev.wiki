@@ -120,7 +120,7 @@ The outcome comes from both runs:
 - **`pass-to-pass`.** The tests passed both times. They do not exercise what the change did.
 - **`unknown`.** The run could not judge: the tests did not pass against the changed code, a run outlasted
   its bound or ended by a signal, a test command could not start (`start-failed:<code>` in the reason), or
-  the prepare command failed (`prepare=` in the reason). The second run's bound is ten times the first run's
+  the prepare command failed (`prepare=` in the reason), or an overlay run could not combine the fix's test changes with the range's tip (`overlay=conflict`). The second run's bound is ten times the first run's
   duration or 10 seconds, whichever is larger, because code that lacks the feature can hang.
 
 The verb reads exit statuses only, removes its worktree when it ends, and never touches your working tree.
@@ -145,22 +145,33 @@ verb refuses the range, and no finding follows.
 
 The reviewer gets each range's mechanical verdict from one read-only call, `scope.js fail-to-pass-check`. It reads the
 run trace and the range's commits and prints one of `fail-to-pass`, `pass-to-pass`, `closed`, `unknown`, `missing`,
-`test-only`, or `no-test-change`. The reviewer keeps the judgments no verb can make: whether the recorded command runs
+`test-only`, `no-test-change`, or a `behind` verdict (below). The reviewer keeps the judgments no verb can make: whether the recorded command runs
 every test file the change adds or modifies, and whether a change read as `test-only` or `no-test-change` adds
 behavior. It applies two Important findings:
 
-- **Pass-to-pass.** The latest outcome reads `pass-to-pass`. Strengthening the test closes it once a
-  `fail-to-pass` outcome over the change's whole range is recorded.
+- **Pass-to-pass.** The latest outcome reads `pass-to-pass`. Strengthening the test closes it, and only an
+  overlay run records the closure: the fix's implementer runs `scope.js fail-to-pass <base>..<tip> --tests-from
+  <fix-base>..<fix-tip> -- <command>` over the finding's own range, with the fix's range as `--tests-from`. The
+  verb takes the fix's test changes onto that range's tip, and a `fail-to-pass` outcome makes the verdict read
+  `closed`. A run from the same base to a later tip closes nothing. An overlay run that cannot combine the fix's
+  test changes with the tip records `unknown` (`overlay=conflict`), and the finding stays open.
 - **Missing fail-to-pass run.** The change touches a test file and another file, and the trace holds no
   outcome over its range, or a change outside the test files adds behavior that no outcome covers. The controller answers it by running the verb itself.
+
+A later commit that changes no test file leaves an earlier outcome standing. Where no outcome line sits at the
+range's tip, the latest outcome line at an earlier commit of the range counts when only commits that change no test
+file follow it (a rename out of the test paths is a change). The verdict then reads `behind <outcome>`, or `behind
+closed` where an overlay run closed it, and names the files those commits change. The reviewer reads them: a
+comment-only or documentation-only change adds no behavior and the outcome counts, and a change that adds behavior
+draws **Missing fail-to-pass run**.
 
 Both take the 3-cycle fix cap. At the cap, a remainder of only these findings proceeds, and the final report
 names each one. Beside a Critical or Important finding of another kind, they block.
 
 **Unclosable findings.** Some Pass-to-pass findings no fix can close, and the reviewer marks them
-unclosable, with the case and its reason, in exactly three cases: (a) the change's behavior lies wholly in
+unclosable, with the case and its reason, in exactly four cases: (a) the change's behavior lies wholly in
 test files; (b) a test pins existing behavior on purpose; (c) the change's edits outside the test files only
-restructure or remove code, as a refactor does. An unclosable finding stays Important but enters no fix list,
+restructure or remove code, as a refactor does; (d) the behavior lies where the repository's test runner cannot exercise it, and the reason names the verification made instead. An unclosable finding stays Important but enters no fix list,
 and the slice or scope proceeds with it at once. The reviewer judges the mark again at every review, and an
 implementer's claim of a case is input the reviewer checks, never a verdict it adopts.
 
@@ -227,6 +238,10 @@ Everything a run's tests read comes from `docs/agents/verification.md` and the o
 - **Prepare command.** Before its first test run, every worktree a run creates or reuses runs the
   repository's **prepare command**, when `docs/agents/verification.md` names one, such as a dependency
   install.
+- **Lock files.** A dependency lock file (`package-lock.json`, `bun.lock`, `yarn.lock`, `Cargo.lock`,
+  `go.sum`, `packages.lock.json`, and the other common ones) is never a test path, wherever it sits and
+  whatever `## Test paths` says. The put-back returns it to the base with the manifest it derives from, so a
+  locked restore in the prepare command still matches. A manifest under a test path stays a test file.
 - **Test command and test paths.** The fail-to-pass verb reads `docs/agents/verification.md` at `<tip>`: the
   test command, the `## Test paths` list that classifies a file as a test, and the prepare command. It runs
   the focused command over the changed paths where that command carries `{paths}`, and the full command
