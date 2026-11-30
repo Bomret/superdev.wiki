@@ -79,7 +79,7 @@ Nothing is written for a gap without your choice. A deviation bullet that names 
 
 ## Upgrade
 
-`/superdev:upgrade` runs `claude plugin marketplace update superdev` and `claude plugin update superdev@superdev`, reports each command's output, and tells you to restart Claude Code. A plugin update needs a restart, not only `/reload-plugins`. The update command is idempotent, so running it on a current install changes nothing.
+`/superdev:upgrade` runs `claude plugin marketplace update superdev` and `claude plugin update superdev@superdev`, reports each command's output, and tells you to run `/reload-plugins` to load the new version. Restart Claude Code if the new version does not load after the reload. The update command is idempotent, so running it on a current install changes nothing.
 
 superdev is a third-party marketplace, so auto-update is off by default. The manual equivalent:
 
