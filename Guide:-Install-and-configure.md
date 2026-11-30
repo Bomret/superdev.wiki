@@ -11,7 +11,7 @@ superdev ships as a single-plugin marketplace. The marketplace and the plugin sh
 /plugin install superdev@superdev
 ```
 
-The marketplace pins the latest release tag, so an install copies released code and never unreleased work on `main`. To hack on the plugin, clone the repository and start Claude Code with `claude --plugin-dir ./plugin` from the clone's root. That loads the clone's own files for the session. Adding the clone as a marketplace installs the release tag, not the clone's files. `/plugin list` and `/plugin details superdev@superdev` show what is installed. The install is verified on Claude Code v2.1.237. No lower bound is claimed, because none has been tested.
+The marketplace pins the latest release tag, so an install copies released code and never unreleased work on `main`. To hack on the plugin, clone the repository and start Claude Code with `claude --plugin-dir ./plugin` from the clone's root. That loads the clone's own files for the session. A session started in the clone without `--plugin-dir` runs the installed release instead. When that release's version differs from the clone's, a `SessionStart` hook shows a notice naming both versions. The notice offers three remedies: load the working tree, bring the install up to date, or update the clone. An installed release older than the first release carrying this check gives no notice. Adding the clone as a marketplace installs the release tag, not the clone's files. `/plugin list` and `/plugin details superdev@superdev` show what is installed. The install is verified on Claude Code v2.1.237. No lower bound is claimed, because none has been tested.
 
 Claude Code provides `node` for the hooks. The chosen backends need their own CLI or token: `gh` for GitHub, a `tea` login for a Forgejo host, or a Jira token in an environment variable. Then run `/superdev:setup` once in each repository you use superdev in.
 
@@ -90,4 +90,5 @@ superdev is a third-party marketplace, so auto-update is off by default. The man
 ```
 
 Refreshing the catalog alone upgrades nothing. For a hands-off setup, open `/plugin`, then **Marketplaces**, then `superdev`, then **Enable auto-update**. A `SessionStart` hook prints a one-line notice when a newer version is published. It checks at most once a day and stays silent offline. After an upgrade, re-run `/superdev:setup` to see the seed gaps the new release added.
+
 
