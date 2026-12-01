@@ -165,6 +165,15 @@ words (ADR 0227).
   slicetree, into the run's own files, into a repository with no run, or by any agent other than an implementer
   passes. The guard knows the implementer by its agent type: `implementer` alone, or after a `superdev:`,
   `superdev_`, or `superdev-` prefix. Another plugin's `implementer` passes. A call the guard cannot judge passes too.
+- **The shell-write note.** A Bash call in a run's scopetree or slicetree that leaves a file changed, and no
+  Edit, Write, or NotebookEdit made the change, draws a note right after the call. The note names each such file,
+  quoted, at most ten and then a count of the rest, and says that file edits go through Edit and Write, that a git
+  command, a formatter, or a generator is fine, and that a call which wrote none of them can ignore the note. The
+  hook compares the tree with the snapshot it kept after the previous Bash call there, so the first call in a tree only
+  sets the baseline. A call that moved HEAD, such as a commit or a checkout, and a call that only stages or unstages
+  draw no note. It denies nothing, reads no command word, and gives no note when it cannot read the tree in time.
+  It keeps each tree's snapshot in the run root's `tree-snapshots/`, which the run state never carries
+  (ADR 0297).
 - **Outside edits of a run's ledger or trace.** No hook refuses them. `scope.js` keeps a digest of `ledger.md` and
   `trace.log`, and a verb that writes to the run compares both first. A file that differs prints one warning on
   stderr, appends a `tamper` line to the trace, and the verb goes on.
@@ -173,7 +182,8 @@ words (ADR 0227).
   finding.
 
 The guards cover what a model normally writes. A command built at run time, such as `G=git; $G push`, passes, and a
-shell write such as `sed -i` reaches no file-tool guard. Isolating a subagent is the platform's job, and branch
+shell write such as `sed -i` reaches no file-tool guard: the shell-write note names it after the call, and the
+review grades it as an untraced write. Isolating a subagent is the platform's job, and branch
 protection on the code host is the backstop for a merge.
 
 ## The run trace
