@@ -172,6 +172,9 @@ words (ADR 0227).
   hook compares the tree with the snapshot it kept after the previous Bash call there, so the first call in a tree only
   sets the baseline. A call that moved HEAD, such as a commit or a checkout, and a call that only stages or unstages
   draw no note. It denies nothing, reads no command word, and gives no note when it cannot read the tree in time.
+  The hook reads at most 32 MiB of one file and 256 MiB of file content per call. A file past either limit, or a
+  file it cannot read, is never named for a change to its content, and is named once a Bash call deletes it
+  (ADR 0298).
   It keeps each tree's snapshot in the run root's `tree-snapshots/`, which the run state never carries
   (ADR 0297).
 - **Outside edits of a run's ledger or trace.** No hook refuses them. `scope.js` keeps a digest of `ledger.md` and
