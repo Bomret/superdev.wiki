@@ -175,6 +175,9 @@ words (ADR 0227).
   The hook reads at most 32 MiB of one file and 256 MiB of file content per call. A file past either limit, or a
   file it cannot read, is never named for a change to its content, and is named once a Bash call deletes it
   (ADR 0298).
+  A file whose name is not valid UTF-8, which some Linux file systems allow, is never named: not when its content
+  changes, not when it is renamed, and not when it is deleted. Every other file in that tree is still named
+  (INV-0214).
   It keeps each tree's snapshot in the run root's `tree-snapshots/`, which the run state never carries
   (ADR 0297).
 - **Outside edits of a run's ledger or trace.** No hook refuses them. `scope.js` keeps a digest of `ledger.md` and
