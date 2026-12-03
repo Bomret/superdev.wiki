@@ -1,4 +1,3 @@
-
 This guide covers the tail of a superdev run: from a reviewed and documented scope branch to a closed
 scope anchor. Four commands take it there. `/superdev:submit-pr` opens the pull request. An unattended chain
 ends there. An attended chain continues on your yes to submit-pr's ship question. `/superdev:ship` merges the
@@ -59,6 +58,13 @@ merge. It refuses, naming the reason, when one of these holds:
 - The stage is short of `submitted`.
 - No pull request is found. The `push-only` posture opens none, or someone closed the pull request by
   hand without merging.
+- The scope branch carries a commit that no scope review judged and no doc pass made, such as a fix committed
+  straight onto the branch after the review. Ship merges and pushes nothing, names each such commit, and points you
+  to `/superdev:review <scope>`. A clean review covers those commits and starts ship again with no new yes from you.
+  Commits past the review that are clean merges of the base branch, and the doc pass's own commits made from a
+  tip a review covered, need no new review. Ship refuses the same way when it cannot judge the commits: no review on record
+  (a run started before this check existed, or adopted on another machine, included), a rewritten scope branch, a
+  merge of the base branch past the review on a git older than 2.36, or a git read that fails. One scope review makes such a scope mergeable.
 - Named CI checks are recorded, and one of them is not green on the exact head ship would merge. Ship waits for
   them first, in the background, up to 60 minutes, where the code-host document's `## Check status` section holds
   the check-status read script (`/superdev:setup`'s re-run offers it). A check still pending at the deadline, or a
@@ -250,7 +256,8 @@ it prints is `/superdev:publish-kb <scope>`.
 Run `/superdev:ship <scope>` anyway. It reads the pull request by the number the ledger recorded and sees
 it merged. It records the scope as `shipped`. With named CI checks, it reads their status on the merged
 head and writes one degraded entry when they are not all green. Without them, it writes a degraded entry when the
-merged head is not a commit the green suite record covers. It then applies the deploy posture as usual.
+merged head is not a commit the green suite record covers. It writes one more degraded entry when the merged head carries commits no review or doc pass
+covered, naming them, or naming why it could not read them. It then applies the deploy posture as usual.
 
 When the ledger carries no pull request number, ship cannot tell a never-opened pull request from one
 merged by hand. It names both cases and stops. Find the number on the host, record it with
