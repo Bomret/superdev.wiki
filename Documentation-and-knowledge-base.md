@@ -1,3 +1,4 @@
+
 `/superdev:document` brings a repository's documentation and its knowledge base into agreement with the
 code. It adds what is new, corrects what changed, and deletes what is obsolete. It is the third step of the
 command chain, after `/superdev:review`, and it also runs on its own. This page covers how the doc pass
@@ -40,7 +41,8 @@ The command is a controller: it reads the configuration, picks the mode, dispatc
 Every doc pass ends with a reader test, also a pass in which the writer changed nothing. The writer's report
 names the docs it changed and every doc it read and judged current, or its reason when it judged no doc
 relevant. The reader's file list holds those docs and every staged knowledge-base page whose action is not
-`delete`.
+`delete`. On a lite run whose inline pass is still fresh, the inline pass's list takes the place of the
+writer's report.
 
 The reader checks the files in three passes. The cold read looks for ambiguity, assumed context,
 contradiction, and a missing conceptual layer. The grounding pass checks every path, command, and behavior
@@ -65,13 +67,20 @@ On a live run, the command commits in the scope checkout and moves the run's sta
 of Done ticks its own commits could touch, and settles the `docs` criteria (**Definition of Done and
 verification**).
 
-**The lite tier documents inline.** On a plan of three slices or fewer, the controller has built every slice
+**The lite tier documents inline.** On a plan of three `behavior` slices or fewer, the controller has built every slice
 itself and still holds the whole scope, so it performs the doc pass in its own context as the last step of
-`/superdev:implement`, and the ledger records it. A dispatched writer would pay to rebuild the same picture
-from a diff. `/superdev:document` takes no decision from that record: it dispatches the writer on every live
-run, which extends what the inline pass wrote and names the docs it judged current, and the reader tests
-them all. The full tier keeps its dispatched writer only, because its slices are built in parallel worktrees
-and their doc edits would collide on shared files such as the root `AGENTS.md`.
+`/superdev:implement`. A dispatched writer would pay to rebuild the same picture from a diff. The inline pass
+lists every doc it changed or judged current, and the ledger records the commit it saw.
+
+**A fresh inline pass spares the writer.** The inline pass stays fresh while every commit after it on the
+scope branch is a conflict-free merge of the base branch. `/superdev:document` then dispatches no writer,
+says so in one line, and hands the inline pass's list and the staged pages to the reader. A reader finding
+still gets its one writer fix round. Any other commit after the inline pass, such as a review fix or your
+own commit, makes the pass stale, and so does an open `docs` criterion or a list that is missing or
+malformed. The command then dispatches the writer as on any run.
+
+The full tier keeps its dispatched writer only, because its slices are built in parallel worktrees and their
+doc edits would collide on shared files such as the root `AGENTS.md`.
 
 The command changes no code token and no test, never writes to a remote knowledge base, and never loops the reader
 past one fix round. Without `docs/agents/documentation.md` and `docs/agents/knowledge-base.md`, it suggests
