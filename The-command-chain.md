@@ -3,7 +3,7 @@ A scope walks a chain of commands from its first slice to a closed anchor: `/sup
 `/superdev:review`, `/superdev:document`, `/superdev:submit-pr`, then `/superdev:ship`, `/superdev:verify-ship`,
 and `/superdev:wrap-up`. Each command reports and starts the next one in the same turn at its clean exit. This
 page covers what each command does, the stage line that remembers where a scope stands, the execution tiers,
-unattended runs, how each command starts the next, the shape of its last message, the operator file, and
+unattended runs, the conductor for several repositories, how each command starts the next, the shape of its last message, the operator file, and
 running on Windows. **Guide: Ship and wrap up** covers the tail after the pull request.
 
 ## The chain
@@ -52,6 +52,36 @@ earlier command again does not undo progress, with one exception: a review whose
 `documented-unreviewed` writes `reviewed`, because those commits made the doc pass stale. `/superdev:status`
 reports the stage of every run. A command finds its scopetree from disk and reads the branch from the ledger's
 `**Branch:**` line.
+
+### The conductor
+
+A feature whose scope anchor several repositories share runs one chain per repository. A participant is a repository
+that holds slices of the anchor. The slice store marks each slice with the repository's **Repository component**, a
+Jira component name recorded in the repository's `docs/agents/issue-tracker.md` ([definition](https://github.com/Bomret/superdev/blob/main/CONTEXT.md)). The run refuses to start for
+a repository with none. `/superdev:conduct <feature-label>` drives the participants from one session, and starts only
+when you type it. It asks once for a permission mode (`auto`, `acceptEdits`, or `default`). It takes this checkout as
+its own participant and asks you for each other participant's checkout path. It refuses a path that is no git
+checkout, has no Jira store document, or names a component that matches none of the anchor's slices. It then starts that repository's
+chain as a headless `claude -p` session in its checkout, passing `--conducted`. The conductor builds no slice and
+writes no repository's run root. It keeps its own state in a git-ignored conduct record, and each repository's
+ledger and the slice store win over that record. Only a Jira store is supported.
+
+A conducted command runs as an unattended one does, with each standing answer taken. Where an unattended run blocks,
+a conducted run makes a relayed stop: it writes no blocked status and no comment to the slice store, closes the
+ledger step, and ends on one line naming the question. The conductor shows you the question and resumes the same
+session with your answer, taken verbatim. A conducted submit-pr relays its ship question this way, and only your yes,
+typed in the conductor for that repository, starts that repository's ship. Carried consent starts no conducted ship.
+A relay left waiting more than an hour leaves the run lock stale, so an implement typed in that checkout can take
+the run over.
+
+A **gate** is a cross-repository blocker `/superdev:plan` marks on the gated slice with a `**Gate:**` line. A `base`
+gate clears once the producer's pull request has merged into the producer's base branch and the conductor has
+fast-forwarded that checkout's local base. A `release` gate clears once the producer's deploy target prints a
+version other than the one it printed before the merge, through the target's optional `Version` command in
+`docs/agents/deployment.md`. The conductor then writes a `**Gate cleared:**` line on the gated slice, and only that
+line satisfies the gate. A blocker no `**Gate:**` line names keeps its ordinary meaning: done satisfies it, and a
+slice closed as abandoned never does. A cycle among the blockers, a gate counting as a blocker on every slice of the
+producer's repository, refuses the run before it starts.
 
 ## Execution tiers
 
