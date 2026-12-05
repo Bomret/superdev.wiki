@@ -1,4 +1,3 @@
-
 Some features only prove themselves once they are deployed: a host configuration, a service, a
 release. superdev deploys a feature right after `/superdev:ship` merges its pull request. What it does
 there depends on the repository's deploy posture.
@@ -48,4 +47,4 @@ place. Fix the cause, then run `/superdev:ship` again. It re-reads the merge com
 the previous run left undeployed. Once every target has deployed, it hands off to `/superdev:verify-ship`. Run `/superdev:ship` with no scope, or `/superdev:status`, and a
 stalled deploy like this one shows up on its own, so you never have to remember the scope's name.
 
-Only you run `/superdev:ship`, so nothing deploys until you do. An unattended run stops at the open pull request.
+Only you run `/superdev:ship`, so nothing deploys until you do. The one exception is an afk run: under `auto`, a ship that afk consent started deploys only where the repository's deployment document carries `Unattended deploy: allowed`. Without that line, the targets stay pending and the scope waits for you. An unattended run without afk consent stops at the open pull request.
