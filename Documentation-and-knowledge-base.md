@@ -17,7 +17,9 @@ The command is a controller: it reads the configuration, picks the mode, dispatc
   pushes, merges, or rebases.
 - **`doc-reader`** reads the docs cold. It receives the file list, the path of
   `docs/agents/documentation.md`, a commit range, and the tree to check against, and no narrative of the
-  work. It verifies every checkable claim against the repository, reports what fails, and changes nothing.
+  work. It verifies every checkable claim against the repository, reports what fails, and changes nothing. `/superdev:publish-kb` dispatches it too when the base moved past
+  a scope's staged pages (**Guide: Publish to the knowledge base**). That dispatch hands it the staged pages
+  and the base ref, and no range: it checks their claims against the code at that ref.
 
 ### Three modes
 
