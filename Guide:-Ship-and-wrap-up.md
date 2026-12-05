@@ -1,14 +1,13 @@
 This guide covers the tail of a superdev run: from a reviewed and documented scope branch to a closed
 scope anchor. Four commands take it there. `/superdev:submit-pr` opens the pull request. An unattended chain
-ends there. An attended chain continues on your yes to submit-pr's ship question. `/superdev:ship` merges the
+ends there unless `/superdev:afk` consents for its scope. An attended chain continues on your yes to submit-pr's ship question. `/superdev:ship` merges the
 pull request. `/superdev:verify-ship` settles the criteria that only a deployed system can show.
 `/superdev:wrap-up` closes the anchor and takes the run down.
 
-Of the four tail commands, only `/superdev:submit-pr` accepts `--unattended`, and `/superdev:ship` refuses it.
-The other three are ship, verify-ship, and wrap-up. Each starts only when you typed the command, asked for it,
+Of the four tail commands, `/superdev:submit-pr` accepts `--unattended`. Ship, verify-ship, and wrap-up accept it only under afk consent, which `/superdev:afk` gives for the scope it takes through the chain, and refuse it otherwise. Each starts only when you typed the command, asked for it,
 or the command before it started it. Ship starts on your yes to submit-pr's ship question. Verify-ship and
 wrap-up start on ship's routes. `/superdev:wrap-up` also starts when `/superdev:verify-ship` settles every
-criterion. No unattended run performs any of these three. [The command chain](https://github.com/Bomret/superdev/wiki/The-command-chain) covers the chain start.
+criterion. Without afk consent, no unattended run performs any of these three. Under afk consent, submit-pr starts ship, and ship starts verify-ship and wrap-up on its routes. [The command chain](https://github.com/Bomret/superdev/wiki/The-command-chain) covers the chain start.
 [Guide: Deploy after the merge](https://github.com/Bomret/superdev/wiki/Guide:-Deploy-after-the-merge) covers what `/superdev:ship` does after the merge.
 
 ## The stages
@@ -27,6 +26,10 @@ whose anchor is still open satisfies no dependency.
 
 Run `/superdev:submit-pr [<scope>]` once `/superdev:review` and `/superdev:document` have run. With no
 scope given, it picks from every run whose stage is neither `shipped` nor `closed`.
+
+A document pass whose own commit breaks a criterion the review had met starts `/superdev:review` once more
+before submit-pr. [The command chain](https://github.com/Bomret/superdev/wiki/The-command-chain) covers that
+restart.
 
 It gates on the stage first. A stage of `documented` proceeds silently. An earlier stage, or
 `documented-unreviewed`, names the command that has not run and asks once whether to submit anyway. A
@@ -262,4 +265,3 @@ covered, naming them, or naming why it could not read them. It then applies the 
 When the ledger carries no pull request number, ship cannot tell a never-opened pull request from one
 merged by hand. It names both cases and stops. Find the number on the host, record it with
 `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" pr set <n> --root <run-root>`, and run ship again.
-
