@@ -1,4 +1,3 @@
-
 A scope walks a chain of commands from its first slice to a closed anchor: `/superdev:implement`,
 `/superdev:review`, `/superdev:document`, `/superdev:submit-pr`, then `/superdev:ship`, `/superdev:verify-ship`,
 and `/superdev:wrap-up`. Each command reports and starts the next one in the same turn at its clean exit. This
@@ -20,7 +19,8 @@ through chains on from there, and one conversation runs a scope from implement t
   finding at entry (**Review**). A clean verdict writes `reviewed` and starts `/superdev:document`.
 - **`/superdev:document`** dispatches `doc-writer` over the scope's range and reader-tests the result with
   `doc-reader`, with one fix round (**Documentation and knowledge base**). It writes `documented` and starts
-  `/superdev:submit-pr`.
+  `/superdev:submit-pr`. When its own doc commit breaks a criterion the review had met, it starts
+  `/superdev:review` once instead (**Each command starts the next one**).
 - **`/superdev:submit-pr`** gates on the stage, asks once about a step that has not run or a defect that stands
   unresolved, pushes the scope branch, and opens the pull request. It runs no test, and writes `submitted`.
   On an attended run it asks once whether to ship, and your yes starts `/superdev:ship`. Where your repository
@@ -108,17 +108,24 @@ warrants. Every dispatch names its model, which the `model-explicit` hook enforc
 
 ## Unattended runs
 
-Each chain command up to `/superdev:submit-pr` accepts `--unattended` as an argument to that one invocation. It
+The chain commands accept `--unattended` as an argument to that one invocation. It
 is never written to the run root, so an interrupted unattended run leaves the next command asking its questions as
 usual (ADR 0016). A command carrying the token never asks a question and never starts an interview command such as
 `/superdev:setup` or `/superdev:plan`. At each stop it takes the standing answer written for that stop. A stop with
 no standing answer blocks: the command moves the scope anchor to `blocked`, comments on it with the stop and the
-reason, and leaves the scope branch standing. superdev ships no driver for the token. `/superdev:ship` refuses it,
-and `/superdev:verify-ship` and `/superdev:wrap-up` carry no unattended mode.
+reason, and leaves the scope branch standing. Without afk consent, every unattended run ends at `/superdev:submit-pr`, and `/superdev:ship`, `/superdev:verify-ship`, and `/superdev:wrap-up` refuse `--unattended`. `/superdev:afk` is the one driver superdev ships for the token, described under **Afk runs**. Under afk consent, the three commands past submit-pr accept it.
 
 Inside a command, an attended run stops to ask where a decision is yours: an unreleased feature or contradicting
 slices at implement, the findings to fix at review, a step not run or a defect standing at submit-pr, and a fix
 loop that reached its cap with a blocking finding.
+
+## Afk runs
+
+`/superdev:afk [<label filter>]` takes released scope anchors through merge and close while the operator is away. The operator types it, and typing it is the merge consent for exactly the afk set it prints at its start. The set holds the open anchors that the slice store records as released, that are not shared with another repository, and that are not blocked. Each has no run past `planned`, matches the filter, and has dependencies that are closed or belong to the set. afk takes them one at a time, in dependency order and then oldest first. Each runs in its own headless session, which starts `/superdev:implement <label> --unattended` under the one permission mode the operator picks at the start. After each anchor, afk surveys again and skips the dependents of an anchor that blocked or failed. It ends with a report of what closed, what blocked, and what waits.
+
+Consent is bound to one child session. Submit-pr starts ship only where `scope.js afk consent` confirms two things: the scope's anchor is the one the afk record lists as running, and the invoking session is that anchor's recorded child session. A ship typed by hand, a ship from an outside loop, and a session started after a crash therefore merge nothing. A ship that afk consent started and then refuses the merge blocks the anchor, and the refusal leaves no consent for a later review to carry. Under posture `auto`, that ship deploys only where `docs/agents/deployment.md` carries the line `Unattended deploy: allowed`. Without the line, each target stays pending and the anchor waits for you.
+
+A recorded run that stopped is offered for resume or discard at the next `/superdev:afk`. A resume settles each interrupted anchor from its ledger and restarts none of them.
 
 ## Each command starts the next one
 
@@ -128,8 +135,19 @@ document, and document on a reviewed scope starts submit-pr. The command first c
 run state, then starts the next one, and prints nothing after the started command returns: the last command
 that ran owns the last message.
 
+**Document restarts the review once.** A doc commit can break a Definition-of-Done criterion that the scope
+review had already met, for example a README line the review checked. Document then starts `/superdev:review` on
+the scope itself, so the review's fix loop repairs the line and ticks it again, and the chain continues through
+document to submit-pr. This restart happens at most once per scope run. `scope.js docs restart` records the claim
+in the run trace before the start. A second doc commit in the same run that breaks a criterion starts no review.
+Instead, document prints `/superdev:review` for you to type. So does a doc commit that breaks a criterion no
+scope review had met yet. An unattended run blocks the anchor at either exit instead, as **Unattended**
+describes. A run trace that is missing, empty, or edited outside
+superdev counts as a restart already used (INV-0229).
+
 A command starts nothing, and prints its next command for you to type, on any other exit: a blocked stop, a step
-you must take by hand first, a refusal, a review with findings left, or a start that fails. An ad-hoc review or
+you must take by hand first, a refusal, a review with findings left, a doc pass whose broken criterion takes no
+review restart, or a start that fails. An ad-hoc review or
 document run starts nothing, and `/superdev:plan` starts nothing: you type `/superdev:implement` after reading the
 plan. A started command runs exactly as if you had typed it, with every check and question it has.
 
@@ -143,7 +161,8 @@ you one yes first, because a brief is never merge consent.
 **The repair loop.** When `/superdev:ship` refuses on a failed check, a conflict, or a red suite, it names
 `/superdev:review <scope>` for you to type. That review fixes what it finds on the scope at `submitted`. On a clean
 verdict it starts `/superdev:document` when it unticked a `docs` criterion, and `/superdev:ship` otherwise, and
-document then starts ship (ADR 0268). Each start of ship there needs your earlier consent to still stand: the
+document then starts ship (ADR 0268). If that doc pass breaks a criterion the review had met, document starts
+the review restart above, not ship. Each start of ship there needs your earlier consent to still stand: the
 refused ship you started is that consent, and `scope.js consent` reads it from the run trace, so the start
 behaves the same after `/clear` or in a new session. Your consent ends when a later ship ends any other way,
 when you decline ship's question whether to merge with a defect standing, or when you decline the deploy-gate
@@ -153,7 +172,10 @@ asks you once before it merges where a fix changed the deploy posture, a deploy 
 On the CI path it pushes the repaired tip and waits for the named checks on it. An unattended run and an ad-hoc review start no ship.
 
 **Unattended.** An unattended run carries `--unattended` to each command it starts and ends at submit-pr, which
-asks no ship question.
+asks no ship question. Afk consent is the exception, described under **Afk runs**. An unattended doc pass that
+stops before `shipped` and starts no next command blocks the scope anchor, with a comment that names the stop and
+its reason. An afk run then reads the anchor as blocked, never as still open. A doc pass at `shipped` or
+`closed` leaves the anchor as it is.
 
 The Claude desktop app's own wrap-up guidance can occasionally win over a start. The command then ends on its
 `### Next` block, and you type the command it names.
@@ -215,4 +237,3 @@ Your test commands and knowledge-base backend commands run under `sh` from the P
 written the Git Bash way, such as `/c/Users/you/repo`, means the same folder as `C:/Users/you/repo`. When a test run
 exceeds its bound, superdev ends it and every process it started, though on Windows a process whose parent already
 exited can outlive the run. Windows without Git Bash, where Claude Code uses PowerShell, is not supported.
-
