@@ -127,6 +127,30 @@ Consent is bound to one child session. Submit-pr starts ship only where `scope.j
 
 A recorded run that stopped is offered for resume or discard at the next `/superdev:afk`. A resume settles each interrupted anchor from its ledger and restarts none of them.
 
+Each anchor the run starts ends in one of four states:
+
+- **Closed.** The chain merged the pull request and closed the anchor.
+- **Blocked.** The chain stopped and blocked the anchor, with a comment that names the reason.
+- **Failed.** The session ended before the anchor reached one of the other states. The run tries to block the anchor,
+  with a comment that names the failure and the session.
+- **Waiting.** The anchor merged but stays open for you.
+
+Before each session, the run reads the installed superdev version. When the version changed since the run started,
+the run stops before the next anchor and names it. A resume under the new version stops again, so a discard is the
+only way to start a fresh run under that version.
+
+A store with no comments writes the block reason into the anchor's body instead of a comment. Both store writes
+are best effort, so a blocked or failed anchor's status or comment can be missing. For up to an
+hour after the session ends, `/superdev:status` still shows the run as running. After that, it lists the anchor in
+the blocked row, whose act is for a human and names no command.
+
+Above that table, status also reports each run with the stage it reached and, where one stands, its step.
+You continue by typing the chain command that step names. With no step standing, you type the chain command
+that follows the stage the run reached. That command runs attended from there and asks its questions as usual. A later `/superdev:afk` leaves
+the anchor out while it carries the blocked status. Once its run has gone past the `planned` stage, afk leaves it out
+even after you clear the status. An anchor blocked while its run was still `planned`, before any session started,
+becomes eligible again once you clear the status.
+
 ## Each command starts the next one
 
 At its clean exit a chain command starts the next one itself, in the same turn, with the arguments its
