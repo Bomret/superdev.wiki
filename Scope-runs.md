@@ -163,11 +163,13 @@ words (ADR 0227).
   worktree's or a submodule's included. The guard judges where the bytes would land, so a relative path, a `..`
   segment, a symbolic link, and a different letter case all count as the place they lead to. A write into a
   slicetree, into the run's own files, into a repository with no run, or by any agent other than an implementer
-  passes. The guard knows the implementer by its agent type: `implementer` alone, or after a `superdev:`,
-  `superdev_`, or `superdev-` prefix. Another plugin's `implementer` passes. A call the guard cannot judge passes too.
+  passes. The guard knows the implementer by its agent type: `implementer` after a `superdev:`, `superdev_`, or
+  `superdev-` prefix, because Claude Code reports a plugin agent's type with its plugin's prefix. An agent of your
+  own named `implementer`, and another plugin's `implementer`, pass. A call the guard cannot judge passes too.
 - **spawn-guard.** A dispatched superdev agent may spawn child agents of its own. The guard refuses a spawn of
-  any type but `Explore`, `Plan`, or the agent's own type, and any spawn that sets `isolation`, because a child
-  works in its parent's checkout. The agent does the work itself or reports it blocked. The controller's calls and
+  any type but `Explore`, `Plan`, or the agent's own type written with its `superdev:` prefix, such as
+  `superdev:implementer`, and any spawn that sets `isolation`, because a child works in its parent's checkout. The
+  agent's own name written bare can name an agent of yours, so the guard refuses it. The agent does the work itself or reports it blocked. The controller's calls and
   another plugin's agents pass. A child's own dispatch, resume, or stop writes no line to the run trace, so it opens
   and closes no slice window.
 - **The shell-write note.** A Bash call in a run's scopetree or slicetree that leaves a file changed, and no
