@@ -165,6 +165,11 @@ words (ADR 0227).
   slicetree, into the run's own files, into a repository with no run, or by any agent other than an implementer
   passes. The guard knows the implementer by its agent type: `implementer` alone, or after a `superdev:`,
   `superdev_`, or `superdev-` prefix. Another plugin's `implementer` passes. A call the guard cannot judge passes too.
+- **spawn-guard.** A dispatched superdev agent may spawn child agents of its own. The guard refuses a spawn of
+  any type but `Explore`, `Plan`, or the agent's own type, and any spawn that sets `isolation`, because a child
+  works in its parent's checkout. The agent does the work itself or reports it blocked. The controller's calls and
+  another plugin's agents pass. A child's own dispatch, resume, or stop writes no line to the run trace, so it opens
+  and closes no slice window.
 - **The shell-write note.** A Bash call in a run's scopetree or slicetree that leaves a file changed, and no
   Edit, Write, or NotebookEdit made the change, draws a note right after the call. The note names each such file,
   quoted, at most ten and then a count of the rest, and says that file edits go through Edit and Write, that a git
