@@ -104,7 +104,7 @@ The scope review always dispatches `final-reviewer`. Its over-engineering pass r
 a full-tier scope whose every slice is `behavior`, where each slice already had one. The `simplicity-reviewer`
 reads a diff for unnecessary complexity only: what to delete, what the standard library or the platform already
 does, which abstraction has one implementation. It is read-only, and the controller applies only the cuts it
-warrants. Every dispatch names its model, which the `model-explicit` hook enforces (**Review** lists them).
+warrants. The dispatcher chooses each dispatch's model, or leaves the agent's default (**Review** describes the choice).
 
 ## Unattended runs
 
