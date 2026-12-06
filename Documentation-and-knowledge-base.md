@@ -1,4 +1,3 @@
-
 `/superdev:document` brings a repository's documentation and its knowledge base into agreement with the
 code. It adds what is new, corrects what changed, and deletes what is obsolete. It is the third step of the
 command chain, after `/superdev:review`, and it also runs on its own. This page covers how the doc pass
@@ -68,6 +67,8 @@ On a live run, the command commits in the scope checkout and moves the run's sta
 `documented`, and a run with no review recorded becomes `documented-unreviewed`. It re-checks the Definition
 of Done ticks its own commits could touch, and settles the `docs` criteria (**Definition of Done and
 verification**).
+
+**A doc pass can restart the scope review.** A doc commit that unticks a Definition-of-Done line a scope review had met starts that review again once per scope run, at the stages `reviewed`, `documented`, and `submitted`. The review's fix loop repairs the criterion, and the chain continues from it. A second break in the same run starts no review, and an attended run prints `/superdev:review` instead. In an unattended run, such as one `/superdev:afk` starts, the second break blocks the scope anchor. So does every other unattended exit of the doc pass that starts no next command before `shipped`. The anchor's comment names the stop. At `shipped` or later, a stop blocks nothing.
 
 **The lite tier documents inline.** On a plan of three `behavior` slices or fewer, the controller has built every slice
 itself and still holds the whole scope, so it performs the doc pass in its own context as the last step of
