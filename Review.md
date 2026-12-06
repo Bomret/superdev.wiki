@@ -212,14 +212,9 @@ finding on an ad-hoc review, before or after the fix, names `/superdev:plan`.
 
 ## The models behind each dispatch
 
-superdev sets the model for every subagent it dispatches.
-
-- **Slice review**: `slice-reviewer` on `opus`.
-- **Over-engineering pass**: `simplicity-reviewer` on `sonnet`.
-- **Scope review**: `final-reviewer` on `opus`.
-- **Scope fix cycle and inline fix**: the implementer on `opus`, or on `haiku` when every finding is
-  mechanical, one whose fix changes no stated rule or behavior, such as a rename.
-- **Per-slice fix loop**: the implementer on `sonnet`, or on `haiku` for a mechanical fix list.
+Every superdev agent carries a default model. A dispatcher, the controller or a parent agent, passes a model it
+judges right for the work, or omits `model` to run that default. No hook refuses a dispatch for omitting one.
+`CLAUDE_CODE_SUBAGENT_MODEL_FORCE` overrides every choice, the agent's default included.
 
 ## Where the rest goes
 
