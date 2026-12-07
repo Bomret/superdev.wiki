@@ -108,7 +108,12 @@ against it, from its own checkout, and owns only its own slices and the Definiti
   its own slices and lines.
 - **The Definition of Done.** A line tagged with slices belongs to the repository whose slices it names. A
   `scope` or `docs` line names its repository: `scope (Billing API)`, `docs (Web)`. Each repository carries its
-  own `Reachable:` and `Release risk:` lines. `/superdev:implement` keeps only its own lines in the run's
+  own `Reachable:` and `Release risk:` lines. A criterion that spans repositories, such as an end-to-end check,
+  belongs to its **integrating repository**: the one whose slice waits, over its own repository's blockers and
+  gates, on the criterion's slices in every other repository. The criterion stays whole and carries only that repository's slices, so its run
+  verifies that the pieces work together. `/superdev:plan` works the owner out and retags the line, and asks you
+  to mark a gate or name the owner only where no single repository waits on all the others. It writes nothing to
+  the slice store while any line's owner is unclear, on a new plan, an extend, and a repair alike. `/superdev:implement` keeps only its own lines in the run's
   `dod.md`, and stops on a line whose owner it cannot tell, naming the line and how to fix it on the epic.
   Ticks never touch another repository's line.
 - **Waiting on a sibling.** A slice may wait on another repository's slice under the same epic. It starts once
