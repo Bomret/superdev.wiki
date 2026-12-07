@@ -53,11 +53,13 @@ Some of what superdev needs identifies you, not the repository. That value lives
 
 ```json
 {
-  "issue-tracker": { "assignee": "bomret", "displayName": "Stefan Reichel" }
+  "issue-tracker": { "assignee": "bomret", "displayName": "Stefan Reichel", "siblings": { "payments-api": "/home/you/src/payments-api" } }
 }
 ```
 
 `assignee` is the account every issue `/superdev:plan` creates is assigned to, the epic and each slice. Its format is the store's own: a login on Forgejo or GitHub, an `accountId` on Jira. Setup proposes the identity your API token belongs to and accepts a different account, which matters when a shared or bot token files the issues. `"none"` creates the issues unassigned. Setup also writes `displayName`, the name the store holds for that account, so the file names a person rather than a login or an `accountId`. Issues are assigned by `assignee` alone, and a re-run of setup adds a missing name without a question.
+
+On a Jira store with a Repository component, setup also asks which other repositories share the Jira project, your sibling repositories. It lists the project's components, proposes `<parent of this checkout>/<component>` as each sibling's checkout, and accepts a path only when it is a git checkout whose `docs/agents/issue-tracker.md` names the same Jira base URL, the same project key, and that sibling's component. The components go into this repository's `docs/agents/issue-tracker.md`, and the absolute paths go into the file as `siblings`, a map from component to path. `none` records that the repository has no siblings, so a re-run asks nothing. Setup reads a sibling checkout and writes nothing into it.
 
 Tokens stay out of the file. They stay in environment variables, and `docs/agents/issue-tracker.md` records only the variable's name. Anything the team shares (the store, the labels, the release signal) is repository configuration and belongs in `docs/agents/`.
 
