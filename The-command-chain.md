@@ -60,11 +60,16 @@ that holds slices of the anchor. The slice store marks each slice with the repos
 Jira component name recorded in the repository's `docs/agents/issue-tracker.md` ([definition](https://github.com/Bomret/superdev/blob/main/CONTEXT.md)). The run refuses to start for
 a repository with none. `/superdev:conduct <feature-label>` drives the participants from one session, and starts only
 when you type it. It asks once for a permission mode (`auto`, `acceptEdits`, or `default`). It takes this checkout as
-its own participant and asks you for each other participant's checkout path. It refuses a path that is no git
+its own participant where this checkout holds a slice of the anchor, and takes each other participant's checkout path from the
+sibling record `/superdev:setup` wrote (see **Sibling repositories** below), asking you only for a path the record lacks. It refuses a path that is no git
 checkout, has no Jira store document, or names a component that matches none of the anchor's slices. It then starts that repository's
 chain as a headless `claude -p` session in its checkout, passing `--conducted`. The conductor builds no slice and
 writes no repository's run root. It keeps its own state in a git-ignored conduct record, and each repository's
 ledger and the slice store win over that record. Only a Jira store is supported.
+
+Before every session start and resume, the conductor checks `claude auth status --json`. A login that is not usable, such as an expired claude.ai login, stops the run before the start, naming `claude auth login` and `claude setup-token`. A conduct record for the same label in another checkout refuses the start and names that checkout.
+
+**Sibling repositories.** A repository records the other repositories of its Jira project that a feature can spread across, its siblings, when you run `/superdev:setup`. Each sibling's Repository component goes into the tracked `docs/agents/issue-tracker.md`, and its checkout path goes into `.superdev/info.json` under `issue-tracker.siblings`. Each repository records its own siblings and setup writes into no sibling. With the record, `/superdev:conduct` runs from any sibling's checkout, one owning no slice of the anchor included. That checkout is then no participant and starts no session. A feature whose slices sit in exactly one other repository routes to `/superdev:implement` in that repository's checkout, and the conductor and `/superdev:status` name the command.
 
 A conducted command runs as an unattended one does, with each standing answer taken. Where an unattended run blocks,
 a conducted run makes a relayed stop: it writes no blocked status and no comment to the slice store, closes the
