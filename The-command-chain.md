@@ -81,6 +81,28 @@ typed in the conductor for that repository, starts that repository's ship. Carri
 A relay left waiting more than an hour leaves the run lock stale, so an implement typed in that checkout can take
 the run over.
 
+**Watching and steering a running participant.** At any point of a run, ask the conductor how the participants stand.
+`scope.js conduct status <feature-label>` prints, for each participant, its run root path, its stage, and each slice's
+state. It also prints the open dispatches, the last failing test run with the tail of its output, the last progress
+line, and the last trace event. A test run that is still running shows as an `open test run` line, and the line reads
+`open test run none` where no run is open. Each steering entry you gave shows as taken or pending. The command reads
+each run root and writes nothing, so it runs beside a session that is working.
+
+- **A hint.** Words you type for a running participant reach the next matching tool call once, as quoted data
+  attributed to you, never as an instruction the agent must obey. A hint can name one agent type or the participant's
+  controller, and without a name any agent takes it.
+- **A stop.** A stop makes the participant's hooks deny every tool call from a subagent. The hooks also deny the
+  controller's Agent, SendMessage, Edit, Write, and NotebookEdit calls, and its Bash calls other than `scope.js` calls
+  with the verbs `step`, `lock`, `get`, `state`, `trace`, `root`, and `section`, or `reviewed` with `clear` or `check`.
+  The controller's reads and searches stay open. The participant closes the step it was in, writes
+  no blocked status and no store comment, and ends on `conducted: stopped`. A conducted test run in progress ends too.
+  The conductor then asks whether to resume the session or leave it stopped. A resume reopens the step and continues
+  from the ledger. No process signal or cross-session message carries a stop, and the stop publishes no run-state
+  snapshot, so the anchor's run state stays as it was until the resumed session exits.
+
+Before every start and resume the conductor archives the participant's earlier steering entries, so a hint or stop
+never outlives the session it was given to.
+
 A **gate** is a cross-repository blocker `/superdev:plan` marks on the gated slice with a `**Gate:**` line. A `base`
 gate clears once the producer's pull request has merged into the producer's base branch and the conductor has
 fast-forwarded that checkout's local base. A `release` gate clears once the producer's deploy target prints a
