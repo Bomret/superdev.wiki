@@ -194,12 +194,16 @@ that wrote the text is the context the agent exists to exclude.
 
 ## Seeing the design
 
-**The design sketch.** Before decomposition, plan offers a throwaway HTML page, `.superdev/design/<slug>.html`,
-that shows the design before any slice exists (ADR 0036). It holds one card per component the plan adds,
-changes, or deletes: its kind in the implementation language's word, its name in `CONTEXT.md`'s vocabulary,
-`now` and `after` for a changed one, its outgoing interactions, and the domain shapes it introduces. You open it
-in a browser, correct it, and decomposition starts only on the design you approved. The page is plain HTML with
-inline style, works offline, and never enters the epic, the pull request, or the knowledge base.
+**The design sketch.** Before decomposition, plan offers a throwaway HTML page that shows the design before any
+slice exists (ADR 0036). It holds one card per component the plan adds, changes, or deletes: its kind in the
+implementation language's word, its name in `CONTEXT.md`'s vocabulary, `now` and `after` for a changed one, its
+outgoing interactions, and the domain shapes it introduces. Plan writes the sketch's source to
+`.superdev/design/src/<slug>.html`. The shipped renderer, `sketch-render.js`, draws each Mermaid flowchart and
+sequence diagram in it as static SVG and writes the page, `.superdev/design/<slug>.html` (ADR 0319). The page has
+inline style and no script, and it needs no network, so it draws in a browser and in the Claude desktop app's pane.
+A diagram outside the supported Mermaid subset stops the render with the diagram and the line, and plan corrects the
+source before it shows you a page. You open the page, ask for corrections, and decomposition starts only on the
+design you approved. Neither file enters the epic, the pull request, or the knowledge base.
 
 **A prototype detour.** The plan interview and `/superdev:brainstorm` recommend a prototype when a question turns on seeing or running something (ADR 0286). Such a question asks how a screen looks or a flow feels, which of several variants reads better, or whether a state model or data shape survives real data. The interview recommends the detour only where the repository can build an artifact you can open or run. On your yes, the interviewing session builds the prototype itself, and your judgment of the running prototype answers the question. While you judge it, only that question and the questions that depend on it wait.
 
