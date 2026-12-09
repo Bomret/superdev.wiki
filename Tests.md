@@ -90,6 +90,15 @@ call there that holds a test runner listed in `docs/agents/verification.md`'s `#
 mentions a runner is denied too, so search with the Grep tool and read with the Read tool. A repository with no
 `## Test runners` section is never denied, and a call outside a scope's checkouts is never judged.
 
+### A failing run's output tail
+
+`scope.js test` passes the command's output through to you live and keeps the last 200 lines (at most 64 KiB) of a
+failing run's combined output in the run root's `tails/` directory. The run's trace line points at that file, and the
+newest 20 tails stay. A passing run, a reused pass, and a run outside a scope's checkouts keep none. The tail is the
+record of why a run failed: superdev reads no runner's output format. Because the output passes through a watcher, a
+test command that checks for a terminal finds none and prints no color and no live progress. After a failing run, an implementer building a slice appends one line to its progress log saying what failed and
+what it tries next, and [`scope.js conduct status`](https://github.com/Bomret/superdev/wiki/The-command-chain) shows the log's last line.
+
 ### CI as the full suite
 
 Many repositories already run the whole suite in CI on every pull request. A local run then repeats that work,
