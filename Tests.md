@@ -56,8 +56,8 @@ runs, and a call that finds none free waits.
   test in <tree> (pid <pid>), record <path>`, naming the run it waits on and the file that records it.
 - **What the wait changes.** Nothing a run records: its duration, tree state, outcome, and exit status read as they
   would with no wait.
-- **A run that died.** Its slot frees on its own: a record whose process is gone, or one from before a reboot, is taken
-  over by the next waiter. On macOS and Linux, a test command that outlives its superdev process keeps the slot until
+- **A run that died.** Its slot frees on its own: a record whose process is gone, one whose process id now belongs
+  to a different process, or one from before a reboot, is taken over by the next waiter. On macOS and Linux, a test command that outlives its superdev process keeps the slot until
   it ends.
 - **The test audit's timing run.** `/superdev:review-tests` runs the repository's timing command through
   `scope.js test timing`, so it holds a slot too, and the run time it reports leaves out the wait. A run of that
