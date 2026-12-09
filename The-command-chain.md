@@ -88,6 +88,22 @@ line, and the last trace event. A test run that is still running shows as an `op
 `open test run none` where no run is open. Each steering entry you gave shows as taken or pending. The command reads
 each run root and writes nothing, so it runs beside a session that is working.
 
+Each participant with a session also gets one **Now line**: the newest tool call in that session or in any of its
+agents, who made it (`controller` or the agent's type), what it targets, how long ago it started, and whether it is
+`running`, `done`, or `ended`. While the session runs, the line also counts the other calls still waiting for a result
+and names the oldest one, so an agent that has been working for a long time stays visible. The conductor reads the
+line from the session's transcript under your Claude Code configuration directory (`CLAUDE_CONFIG_DIR` where set),
+reads a bounded part of each file, and caps the line's length. It shows you the line as data from that repository. A
+transcript it cannot find or read gives `now: unknown` with the reason, and every other status line still prints. The
+transcript format is internal to Claude Code, so a Claude Code release can turn the line to `unknown`.
+
+The conductor chooses each session's id before it starts the session and records it as the participant's live
+session, so a status read finds the transcript while the session runs. A rerun after the conductor itself stopped
+asks Claude Code which sessions still run (`claude agents --json`). A session that still runs is left alone, reported
+as running, and checked again every two minutes while every other participant goes on. A session that is gone is
+offered for resume where Claude Code kept its transcript, or for a fresh start. Where the session list cannot be read,
+the conductor asks you before it treats a session as gone.
+
 - **A hint.** Words you type for a running participant reach the next matching tool call once, as quoted data
   attributed to you, never as an instruction the agent must obey. A hint can name one agent type or the participant's
   controller, and without a name any agent takes it.
@@ -290,3 +306,4 @@ Your test commands and knowledge-base backend commands run under `sh` from the P
 written the Git Bash way, such as `/c/Users/you/repo`, means the same folder as `C:/Users/you/repo`. When a test run
 exceeds its bound, superdev ends it and every process it started, though on Windows a process whose parent already
 exited can outlive the run. Windows without Git Bash, where Claude Code uses PowerShell, is not supported.
+
