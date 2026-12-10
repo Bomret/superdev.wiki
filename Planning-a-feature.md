@@ -348,5 +348,7 @@ A criterion `/superdev:verify-ship` observes false keeps a `not met:` note, the 
 `/superdev:verify-ship` again instead when the failure was transient. Pick **repair** in `/superdev:plan`: the list
 shows every shipped scope with a criterion observed false. The repair is an ordinary `fix` feature with its own
 anchor, label (`fix/<scope>-repair` by default), branch, and Definition of Done, linked back by a
-`**Repairs:** #<original anchor>` line. It changes nothing on the original. Once the repair is wrapped up, run
+`**Repairs:** #<original anchor>` line and a fixed `repair` label on its anchor. The label outlives the
+repair's feature label, which wrap-up deletes, so the original's routing still finds a closed repair. It
+changes nothing on the original. Once the repair is wrapped up, run
 `/superdev:verify-ship` on the original, which ticks the criterion that now holds.
