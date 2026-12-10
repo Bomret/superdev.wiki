@@ -2,7 +2,7 @@
 `/superdev:plan` turns an intent into a Definition of Done and a set of vertical slices in your slice store.
 **Guide: Plan a feature** walks through a run. This page explains what the interview does along the way: how
 it asks, the criteria every plan carries, the reviewer's own criteria, the fresh-context reads of the slices and of a brainstorm's direction, the design sketch and the epic's
-visuals, the inline off-ramp, the records a plan reads and writes, the invariant register, and how a repair is planned.
+visuals, the inline off-ramp, the records a plan reads and writes, the invariant register, the target architecture, and how a repair is planned.
 
 ## How the interview asks
 
@@ -331,9 +331,47 @@ compare the numbers themselves, against the base and every other live run. At im
 moves to the next free one, every citation on the scope branch follows, and the report names each renumber. At
 ship, a collision stops the merge and names the number to take.
 
+## The target architecture
+
+The target architecture is the shape your repository is meant to have, in `docs/architecture.md`: its modules and
+what each is for, the direction their dependencies point, its seams, and the places where the code still differs
+from it. Plan writes and amends the file. Implement builds new and changed code toward it, and review flags code
+that contradicts it. The file opens with the frontmatter key `superdev: architecture`. A file at that path without
+that key is no target, so an architecture document you already keep there stays yours.
+
+**When plan writes it.** Every plan states whether the feature is a **structural feature**: one that adds or
+removes a module, adds or moves a seam, or changes a dependency direction. A module is a unit of your repository
+with an interface and an implementation, at any scale: a function, a package, a slice of the system. A seam is a
+place where behavior can change without an edit at that place, such as an interface a module calls through that
+several implementations can sit behind. Correct the verdict when it is wrong. A
+structural feature in a repository with no target gets one before the plan cuts its slices:
+
+- In a new repository with no code for the feature to join, plan interviews you for the modules, their dependency
+  direction, and the seams.
+- In a repository with existing code, plan maps the whole repository at module granularity, shows you the target,
+  and asks you to confirm it and to name each place the code differs. Decline, and plan writes nothing.
+- Where a file without the marker sits at the path, plan asks once whether to convert it or to skip the target for
+  this plan. Skip, and the file stays as it is.
+
+A later structural feature amends the target in place, and you confirm that amendment before plan writes it, as
+you confirm a first write. Any other feature leaves it alone. Ask any plan to
+write or amend the target, structural or not.
+
+**The file's parts.** A Modules table with a dependency diagram, the rules the shape may never break cited by
+their invariant ids, a Seams table, and a Divergences table. A divergence names where the code differs, what the
+target says, what the code does today, and the slice that migrates it. Code a slice adds or changes inside a
+divergence already follows the target. The existing divergent code moves only in a slice planned for that
+migration, which also removes the row.
+
+**Who touches it.** Only plan writes the file, and the doc pass leaves it alone. The doc reader reports a module
+path, a divergence path, or an invariant id in it that no longer resolves, and names a new plan as the fix. Where
+the target exists, an `AGENTS.md` links to it instead of restating module responsibilities or dependency rules.
+When two scopes amend the target in parallel, the merge keeps every added row, keeps a removed row removed, and
+asks you about a row both scopes changed.
+
 ## The scope branch goes to the remote
 
-Plan cuts the scope branch, commits the glossary terms, ADRs, and invariants the interview captured, and pushes
+Plan cuts the scope branch, commits the glossary terms, ADRs, invariants, and target architecture the interview captured, and pushes
 the branch at the end of every run, before it asks whether to release the feature. A feature planned on one
 machine can then be implemented on another: `/superdev:implement <feature-label>` adopts the run state from the
 anchor and fetches the branch. `scope.js push` pushes plainly when the remote holds no such branch or lags it,
