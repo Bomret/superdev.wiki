@@ -19,8 +19,10 @@ Each command reads the ledger's `**Stage:**` line before it acts, and writes it 
 3. `/superdev:verify-ship` settles the open criteria. The stage stays `shipped`.
 4. `/superdev:wrap-up` closes the anchor and removes the run's scaffolding. The stage becomes `closed`.
 
-A feature that depends on another waits until the other feature's anchor is closed. A merged feature
-whose anchor is still open satisfies no dependency.
+A feature that depends on another waits until the other feature's anchor is closed for a reason other
+than abandonment, or until the store reports that anchor deleted. A merged feature whose anchor is still
+open satisfies no dependency. An anchor closed as abandoned keeps its dependents waiting until you edit
+their `Blocked by feature` line.
 
 ## Open the pull request
 
