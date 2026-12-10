@@ -257,7 +257,10 @@ anchor, no keeps it open with a comment naming what this scope planned. The scop
 
 ### Open triage records join the plan
 
-superdev files a triage record for every real defect a run meets and does not fix. Plan's prior-art audit reads
+superdev files a triage record for every real defect a run meets that no slice covers: a related defect the run
+fixes, and an unrelated one it leaves for a later plan (**Review**). A defect plan itself finds goes into this
+scope when it is related to the feature, in a planned slice or one of its own, and later only when it is
+unrelated. Plan's prior-art audit reads
 the open records and offers each one that matches the intent. Each record you absorb is cited by exactly one
 criterion as `(triage <reference>)`, and the anchor lists them on an `**Absorbs:**` line. The anchor check
 (**The criteria every plan carries**) holds the line and the citations together. While the scope is open, `/superdev:status` shows the record
@@ -385,3 +388,4 @@ anchor, label (`fix/<scope>-repair` by default), branch, and Definition of Done,
 repair's feature label, which wrap-up deletes, so the original's routing still finds a closed repair. It
 changes nothing on the original. Once the repair is wrapped up, run
 `/superdev:verify-ship` on the original, which ticks the criterion that now holds.
+
