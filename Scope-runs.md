@@ -62,8 +62,8 @@ branch and records a degraded pass once, which the pull-request body lists.
 
 ## The run lock
 
-A scope run marks itself live through `<run-root>/run.lock`. A lock under an hour old means a session is working
-on the run. An older lock means the run stopped or crashed, and another session may take it over. Each chain
+A scope run marks itself live through `<run-root>/run.lock`. A lock that names no holder under an hour old means a
+session is working on the run. An older lock means the run stopped or crashed, and another session may take it over. Each chain
 command refreshes the lock at its own step, and every line written to the run trace refreshes it too, so a run
 that keeps working stays live however long it runs. The refresh creates no lock and changes only its timestamp.
 
@@ -71,8 +71,20 @@ that keeps working stays live however long it runs. The refresh creates no lock 
 - **`/superdev:plan`** stops with `locked` on a busy run another plan session holds.
 - **`/superdev:implement`** asks before it joins a busy run past the `planned` stage.
 
-A run that writes no trace line for over an hour reads as crashed while it works, and a session end leaves the lock
-fresh for an hour, so `/superdev:implement` in a new session asks before it joins the run until that hour has passed. The lock names no session.
+A run that writes no trace line for over an hour reads as crashed while it works. For a lock with no holder, a session
+end leaves the lock fresh for an hour, so `/superdev:implement` in a new session asks before it joins the run until that
+hour has passed. A lock with a holder reads dead as soon as its session ends.
+
+**A lock that names its holder.** `/superdev:brainstorm` and `/superdev:plan` write a **pre-run lock**,
+`.superdev/locks/<session>.lock` in your main checkout, from their start to every exit. `/superdev:plan` copies its
+holder into `run.lock` when its first capture opens the run. A lock with a holder carries the holder's session id,
+command, step, and record on lines after its first line, and it is live exactly while `claude agents --json` lists that
+session, an idle session waiting on you included, and however old the lock is. Once the session is no longer listed,
+the lock reads dead, however young. A listing that fails, cannot be read, or lists no session at all leaves the lock to its timestamp, and a
+lock that names no holder reads by its timestamp as above. A plan stopped by a step end or a block gives up its
+holder, so it reads by its timestamp too. A lock held by your own session never stops `/superdev:plan` with `locked`.
+A session that ends without removing its pre-run lock leaves a file that `/superdev:status` ignores and the next
+`/superdev:plan` or `/superdev:brainstorm` removes.
 
 ## Who holds a feature
 
@@ -270,7 +282,7 @@ it elsewhere first.
 - **The inventory.** The command resolves the target and prints everything it owns locally: the worktrees, the slice and scope branches, the run-state ref, drafts, staged pages, and the run root. Each item that would lose work carries a mark, such as uncommitted changes or commits no other branch holds. A read that fails or times out is marked unknown and never reads as safe.
 - **One question.** You confirm the whole inventory once. A branch deletes whether or not the base contains it, so that question is the only guard.
 - **The teardown.** The command closes the pull request unmerged, closes this repository's open slices and any intent record as abandoned, then closes the scope anchor too. On a shared anchor, which several repositories' runs use, it closes no anchor: it notes each of this repository's own Definition-of-Done lines as abandoned and leaves the anchor open. It then deletes the items in the inventory. A remote branch that moved since the inventory keeps its commits. A rerun finishes what an earlier run left, because the run root stays while any item remains.
-- **A run in use.** A run lock younger than an hour makes the command stop.
+- **A run in use.** A live run lock makes the command stop: a lock with no holder younger than an hour, or a lock whose holder session is listed by `claude agents --json`, however old (*The run lock* names the rule). A lock held by your own session never stops it, and a lock whose holder is gone no longer does.
 
 Run it from your main checkout, because the teardown removes the run's worktrees.
 
