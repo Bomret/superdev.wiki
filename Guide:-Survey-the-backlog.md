@@ -30,7 +30,7 @@ exactly one bucket, in the order a work session takes them:
 
 | Bucket | What puts an item there, and what it needs |
 |---|---|
-| `running` | A run a session is working: its ledger names a step and its run lock is under an hour old, whatever its stage. The survey cannot tell which session holds it, so it may be your own. Its act reads `live: <step>, lock under an hour old — leave it unless that run is this session's own or its session has stopped`. A run whose anchor is not filed yet shows its scope name where the anchor reference would stand. |
+| `running` | A run a session is working: its run lock names a session that is listed as live, or its ledger names a step and a lock with no holder is under an hour old, whatever its stage. A lock **names its holder** when it carries the session that wrote it; **Scope runs** → *The run lock* states that rule. A record that a live `/superdev:brainstorm` or `/superdev:plan` session works on, before any run root exists (its **pre-run lock**), is `running` too, and so is a live session of either command that names no record. The survey cannot tell which session holds a lock with no holder, so it may be your own. A holder's act reads `live: <command> in session <name>, lock <n>m old`, and ends `this session's own` for your own session. A lock with no holder reads `live: <step>, lock under an hour old — leave it unless that run is this session's own or its session has stopped`. A run whose anchor is not filed yet shows its scope name where the anchor reference would stand. |
 | `deploy resume` | A run root at stage `shipped` whose deploy posture is `auto` and whose deploy record leaves a listed target undeployed. An `auto` deploy stopped midway. Run `/superdev:ship <scope>`. |
 | `blocked` | A blocked signal, a malformed feature label, two roots on one label, an unreadable Definition of Done, an unreadable run-state snapshot, or a finished (`closed`) run on an anchor that is still open. A human, now. For a finished run, close the anchor. |
 | `stranded` | A run root whose stage is short of `shipped` and matches no open anchor. A human, now: resume the run if its anchor still exists, otherwise delete the branch, scopetree, and run root. |
@@ -56,9 +56,9 @@ A **running** row exists because a stage does not move while a command runs. A s
 reads `merged`, a scope being shipped still reads `submitted`, and a plan whose anchor is not filed yet
 matches no anchor at all. The survey therefore reads each run's liveness, not its stage alone. A live run is
 never a `stranded` row, even when it matches no anchor, and it counts as backlog: a store with no other
-item but one running run root does not print the empty-backlog line. A run that
-stopped or crashed keeps its step but lets its lock go stale, and after an hour it takes its ordinary
-bucket again, so it stays visible as work to resume.
+item but one running run root or live session does not print the empty-backlog line. A run that
+stopped or crashed keeps its step but lets its lock go stale, or loses its listed session, and then it takes its
+ordinary bucket again, so it stays visible as work to resume.
 
 An **absorbed** record is a triage record that a planned scope already covers. The scope's anchor carries an
 `Absorbs` line naming the record, so planning it again would duplicate work. The survey reads every open
