@@ -134,7 +134,8 @@ broken is a Critical finding, and the controller unticks it with a note before a
 ### On the scope
 
 A scope review reports first, then fixes every finding it lists without asking whether to: Critical,
-Important, and Minor findings, warranted cuts, and red evidence. A Minor-only verdict continues the previous fix
+Important, and Minor findings, warranted cuts, red evidence, and every related defect the run recorded
+(**Defects related to the scope**, below). A Minor-only verdict continues the previous fix
 implementer, a warm cycle, under the same 3-cycle cap. Every cycle's re-review, whatever the findings' severity,
 continues the same `final-reviewer` and reads the cycle's commits plus their **reach**: each file that cites a
 changed file, section heading, concept label, or symbol, read at the enclosing concept. It re-judges the criteria
@@ -166,8 +167,8 @@ evidence again. No fix cycle and no clean verdict starts a full-suite run.
 never a fourth cycle, attended or unattended: every cap a runner can suspend by judging the rest cheap is no
 cap. At the cap, a remainder of only Minor findings advances the stage, and so does a remainder whose only
 Critical or Important findings are Missing RED, Pass-to-pass, or Missing fail-to-pass run, each named in the
-report. Any other remaining Critical or Important finding, broken criterion, or red evidence stops the run with an
-unresolved defect (below). Its last message prints `Blocked:` with `/superdev:review <scope-slug>`, the command
+report. Any other remaining Critical or Important finding, broken criterion, red evidence, or related defect stops
+the run with an unresolved defect (below). Its last message prints `Blocked:` with `/superdev:review <scope-slug>`, the command
 that resumes it.
 
 On a clean verdict, the controller ticks the criteria the fix reported met, clears any standing unresolved
@@ -222,9 +223,14 @@ The fix loop changes *how* the code meets the Definition of Done, never *what* i
 
 ### Findings beyond the Definition of Done
 
-A finding whose remedy would add a capability the Definition of Done never named leaves the loop as a
-**deferred finding**, whatever its severity. It blocks nothing: a verdict whose only remaining findings are
-deferred counts as clean.
+A finding that states an **enhancement**, a capability no rule of your repository, the intent, or the feature's
+contract demands, leaves the loop as a **deferred finding**, whatever its severity. It blocks nothing: a verdict
+whose only remaining findings are deferred counts as clean, unless a related defect stands.
+
+A finding that states a **defect** never defers, whatever its remedy adds (ADR 0325). A defect breaks a rule
+already stated: a wrong result, a crash, a broken guard, a stale contract. A finding the reviewer cannot place
+counts as a defect. A criterion the reviewer derives that the code fails is a defect too, and the loop fixes it.
+A deferred bullet from an earlier review that states a defect re-enters the fix loop at the next review.
 
 A **guard-rail remedy** stays in the loop (ADR 0097, ADR 0153): a case in an existing test suite, a case or row
 for an existing drift check, or a prose fix that makes shipped text agree with a rule the repository already
@@ -249,14 +255,52 @@ record with a comment naming the fixing commit, and rebuilds the pull request's 
 when the pull request is already open. You can resolve a bullet yourself: pipe its exact text, as
 `scope.js get deferred` prints it, to `scope.js deferred resolve -`.
 
-### Defects the scope did not cause
+### Defects related to the scope
 
-An **observation** is a real defect a run meets that no slice covers and that the scope did not cause, such as
-a flaky test in untouched code. Gating a merge on a defect the scope never touched would be wrong, so no review
-takes it. The controller writes a triage record the moment it meets one, never at a handoff, so a run that
-blocks or is abandoned has already recorded it. The record is the only artifact, it carries no severity and
+A run meets defects no slice covers: in an implementer's report, a reviewer's, a doc pass, a merge, or the
+plan's own code reading. The **relation test** decides where each one goes. A defect is a **related defect** when any of these holds:
+
+1. it sits in code the scope's diff changes;
+2. it sits on a path the feature's changed code calls or is called by;
+3. it is another instance of a defect or failure-mode class the scope fixes or a Definition-of-Done criterion
+   names, in a parallel place;
+4. it breaks the contract the feature delivers in a parallel implementation of that contract.
+
+A relation nobody can settle counts as related. A related defect is fixed in this run, never shipped beside the
+feature. The controller captures it the moment it meets it: a triage record in your slice store, and a
+`**Related:**` bullet in the ledger that names the defect, the clause it meets, and the record.
+
+```markdown
+**Stage:** merged
+**Related:**
+- the Forgejo seed's second listing stops at a short page as the first did — clause 3 — triage record #884 (2026-12-10)
+```
+
+While a bullet stands, the run records no review, documentation, or submission stage, and `/superdev:submit-pr`
+and `/superdev:ship` refuse, each naming `/superdev:review`. A doc pass that meets one sends the run back to the
+scope review, through the one review restart it shares with a broken criterion. `/superdev:plan` places a related
+defect it finds in a planned slice or a slice of its own in this scope. `/superdev:status` shows each standing
+bullet.
+
+The scope review lists every standing related defect at Important or above, never Minor, and no clean verdict
+passes while one stands. Once a re-review confirms the fix, the review removes the bullet and closes its triage
+record, or comments on it when an open scope anchor absorbs it. One still standing at the 3-cycle cap becomes an
+unresolved defect worded `related defect standing at the cap: <the bullet>`, and the next review lists it again.
+
+On a plan that spans several repositories, a related defect whose fix belongs in a sibling repository goes to that
+repository's live run, or stands here as an unresolved defect when no run is live there.
+
+### Defects unrelated to the scope
+
+An **observation** is a real defect a run meets that no slice covers and that the relation test finds unrelated
+to the scope, such as a flaky test in untouched code. Gating a merge on it would be wrong, so no review takes it.
+The controller writes a triage record the moment it meets one, never at a handoff, so a run that blocks or is
+abandoned has already recorded it. The record is the only artifact, it carries no severity and
 holds no stage, and capture reads before it writes, so one defect met many times is one record. A failing test
 in red evidence is no observation: it is a Critical finding and joins the fix list.
+
+The scope reviewer reports an unrelated defect it meets under its own `Observations` heading, outside the severity
+ladder, and it weighs nothing against the verdict.
 
 ### Defects left standing
 
@@ -279,7 +323,8 @@ standing; unattended, it refuses. `/superdev:ship` asks the same once before it 
 carries the entries under their own heading, apart from `## Degraded passes`.
 
 A run that comes back, fixes the defect, and gets a clean verdict clears every entry at once,
-because that review re-verifies the whole scope. A blocked slice is no unresolved defect: its `blocked` status in the
+because that review re-verifies the whole scope. A related defect the cap left standing clears only once a
+re-review has confirmed its fix. A blocked slice is no unresolved defect: its `blocked` status in the
 ledger's slice table is its record.
 
 ### Drift no review reaches
@@ -291,6 +336,7 @@ owning place, and other documents link there. `/superdev:document audit` reads t
 `unverified:`. In the superdev repository itself, the maintainer-only `drift-check` runs under
 `node scripts/run-tests.js`: it checks mechanical facts, such as a link that resolves or an ADR number that is
 unique, and fails on forbidden forms in shipped prose, never on how a clause is worded (ADR 0153).
+
 
 
 
