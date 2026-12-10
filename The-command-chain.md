@@ -21,12 +21,14 @@ through chains on from there, and one conversation runs a scope from implement t
   `doc-reader`, with one fix round (**Documentation and knowledge base**). It writes `documented` and starts
   `/superdev:submit-pr`. When its own doc commit breaks a criterion the review had met, it starts
   `/superdev:review` once instead (**Each command starts the next one**).
-- **`/superdev:submit-pr`** gates on the stage, asks once about a step that has not run or a defect that stands
-  unresolved, pushes the scope branch, and opens the pull request. It runs no test, and writes `submitted`.
+- **`/superdev:submit-pr`** gates on the stage, refuses while a related defect awaits the scope review, asks once
+  about a step that has not run or a defect that stands unresolved, pushes the scope branch, and opens the pull
+  request. It runs no test, and writes `submitted`.
   On an attended run it asks once whether to ship, and your yes starts `/superdev:ship`. Where your repository
   names CI checks, the question says that a yes merges once every named check is green, and that ship waits up to
   60 minutes for them where the code-host document carries the check-status read script.
-- **`/superdev:ship`** takes the scope's full-suite evidence on the head it merges: every named CI check green,
+- **`/superdev:ship`** refuses before its merge while a related defect awaits the scope review, naming
+  `/superdev:review`. It takes the scope's full-suite evidence on the head it merges: every named CI check green,
   or its own local run of the full command where none is named. While a check is pending it waits in the
   background, up to 60 minutes, where the code-host document carries the check-status read script, and refuses
   when a check fails or is still pending at the deadline. Without the read script it reads the check status once,
@@ -207,7 +209,8 @@ that ran owns the last message.
 **Document restarts the review once.** A doc commit can break a Definition-of-Done criterion that the scope
 review had already met, for example a README line the review checked. Document then starts `/superdev:review` on
 the scope itself, so the review's fix loop repairs the line and ticks it again, and the chain continues through
-document to submit-pr. This restart happens at most once per scope run. `scope.js docs restart` records the claim
+document to submit-pr. A related defect the doc pass records starts the same review, which fixes it (**Review**).
+This restart happens at most once per scope run, shared by both causes. `scope.js docs restart` records the claim
 in the run trace before the start. A second doc commit in the same run that breaks a criterion starts no review.
 Instead, document prints `/superdev:review` for you to type. So does a doc commit that breaks a criterion no
 scope review had met yet. An unattended run blocks the anchor at either exit instead, as **Unattended**
@@ -306,4 +309,5 @@ Your test commands and knowledge-base backend commands run under `sh` from the P
 written the Git Bash way, such as `/c/Users/you/repo`, means the same folder as `C:/Users/you/repo`. When a test run
 exceeds its bound, superdev ends it and every process it started, though on Windows a process whose parent already
 exited can outlive the run. Windows without Git Bash, where Claude Code uses PowerShell, is not supported.
+
 
