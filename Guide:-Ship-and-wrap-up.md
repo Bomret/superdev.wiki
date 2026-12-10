@@ -193,12 +193,24 @@ refuses with all of them when any of these is true:
 For each unresolved defect still standing, it asks once: close with it standing, or keep the scope open.
 It then closes every open slice record, then the absorbed triage records, then the anchor. Each slice and anchor
 close first removes the status labels the issue carries (`ready`, `in-progress`, `in-review`, `blocked`, or Jira's ready
-label), so a closed issue keeps its feature label, `epic`, test-applicability label, and `released`, and no
-status label. A label that fails to come off is reported, naming the issue, and the issue still closes. A
-store document set up before this rule closes without removing labels; `/superdev:setup` offers the rule as a
-seed gap. A failed store
-call stops the command with nothing else changed, and running it again retries. A failed call on an
+label), so a closed issue keeps `epic`, its test-applicability label, and `released`, and no status label. On
+Jira the close also removes the feature label, because a Jira label lives only while an issue carries it. A
+label that fails to come off is reported, naming the issue, and the issue still closes. A store document set
+up before this rule closes without removing labels; `/superdev:setup` offers the rule as a seed gap. A failed
+store call stops the command with nothing else changed, and running it again retries. A failed call on an
 absorbed record is the exception: wrap-up reports it, continues, and a rerun retries it.
+
+### The feature label goes
+
+A feature label marks live work only. Once every issue under it is closed, wrap-up deletes the feature label
+on GitHub and Forgejo, after it checks again that no open issue carries it. The finished feature is then named
+by its scope anchor's reference, such as `#876`. Wrap-up deletes only its own feature's label and leaves every
+other label in place. A delete that fails, or that an issue opened again under the label refuses, stops wrap-up
+with every close standing and the scope still `shipped`; running it again retries the delete. A repair keeps a
+fixed `repair` label that nothing deletes, so a closed repair stays visible to the original's routing.
+`/superdev:abandon` deletes the label of the feature it drops the same way. Once that delete ran, an interrupted
+abandon resumes with `/superdev:abandon <slug>`, because the anchor's reference then reads as a finished feature. A store document set up before
+this rule keeps every label and names `/superdev:setup`, which offers the calls as seed gaps.
 
 ### Absorbed triage records
 
