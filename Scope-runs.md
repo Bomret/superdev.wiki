@@ -64,20 +64,22 @@ branch and records a degraded pass once, which the pull-request body lists.
 
 A scope run marks itself live through `<run-root>/run.lock`. A lock that names no holder under an hour old means a
 session is working on the run. An older lock means the run stopped or crashed, and another session may take it over. Each chain
-command refreshes the lock at its own step, and every line written to the run trace refreshes it too, so a run
-that keeps working stays live however long it runs. The refresh creates no lock and changes only its timestamp.
+command refreshes the lock at its own step, and every record `scope.js` writes to the run trace refreshes it too, so a
+run that keeps writing records stays live. The refresh creates no lock and changes only its timestamp.
 
 - **`/superdev:status`** shows a busy run in its `running` row and never recommends it.
 - **`/superdev:plan`** stops with `locked` on a busy run another plan session holds.
 - **`/superdev:implement`** asks before it joins a busy run past the `planned` stage.
 
-A run that writes no trace line for over an hour reads as crashed while it works. For a lock with no holder, a session
-end leaves the lock fresh for an hour, so `/superdev:implement` in a new session asks before it joins the run until that
-hour has passed. A lock with a holder reads dead as soon as its session ends.
+A lock with no holder whose run writes no trace record for over an hour reads as crashed while it works. For such a
+lock, a session end leaves the lock fresh for an hour, so `/superdev:implement` in a new session asks before it joins the
+run until that hour has passed. A lock with a holder reads dead as soon as its session ends.
 
 **A lock that names its holder.** `/superdev:brainstorm` and `/superdev:plan` write a **pre-run lock**,
 `.superdev/locks/<session>.lock` in your main checkout, from their start to every exit. `/superdev:plan` copies its
-holder into `run.lock` when its first capture opens the run. A lock with a holder carries the holder's session id,
+holder into `run.lock` when its first capture opens the run. Every chain step that starts through `scope.js step set` names its own session as the holder too, so a long review or doc
+pass with no test run stays live while its session is listed. A step's end, a block, or a stage write drops the holder.
+A lock with a holder carries the holder's session id,
 command, step, and record on lines after its first line, and it is live exactly while `claude agents --json` lists that
 session, an idle session waiting on you included, and however old the lock is. Once the session is no longer listed,
 the lock reads dead, however young. A listing that fails, cannot be read, or lists no session at all leaves the lock to its timestamp, and a
@@ -187,68 +189,38 @@ words (ADR 0227).
   any type but `Explore`, `Plan`, or the agent's own type written with its `superdev:` prefix, such as
   `superdev:implementer`, and any spawn that sets `isolation`, because a child works in its parent's checkout. The
   agent's own name written bare can name an agent of yours, so the guard refuses it. The agent does the work itself or reports it blocked. The controller's calls and
-  another plugin's agents pass. A child's own dispatch, resume, or stop writes no line to the run trace, so it opens
-  and closes no slice window.
-- **The shell-write note.** A Bash call in a run's scopetree or slicetree that leaves a file changed, and no
-  Edit, Write, or NotebookEdit made the change, draws a note right after the call. The note names each such file,
-  quoted, at most ten and then a count of the rest, and says that file edits go through Edit and Write, that a git
-  command, a formatter, or a generator is fine, and that a call which wrote none of them can ignore the note. The
-  hook compares the tree with the snapshot it kept after the previous Bash call there, so the first call in a tree only
-  sets the baseline. A call that moved HEAD, such as a commit or a checkout, and a call that only stages or unstages
-  draw no note. It denies nothing, reads no command word, and gives no note when it cannot read the tree in time.
-  The hook reads at most 32 MiB of one file and 256 MiB of file content per call. A file past either limit, or a
-  file it cannot read, is never named for a change to its content, and is named once a Bash call deletes it
-  (ADR 0298).
-  A file whose name is not valid UTF-8, which some Linux file systems allow, is never named: not when its content
-  changes, not when it is renamed, and not when it is deleted. Every other file in that tree is still named
-  (INV-0214).
-  It keeps each tree's snapshot in the run root's `tree-snapshots/`, which the run state never carries
-  (ADR 0297).
+  another plugin's agents pass.
 - **Outside edits of a run's ledger or trace.** No hook refuses them. `scope.js` keeps a digest of `ledger.md` and
-  `trace.log`, and a verb that writes to the run compares both first. A file that differs prints one warning on
-  stderr, appends a `tamper` line to the trace, and the verb goes on.
-- **Untraced writes and full-suite runs.** A path a slice's commits change with no `edit` line in the trace is an
-  untraced write, which `scope.js untraced` lists and the review grades. An implementer's full-suite run is a review
-  finding.
+  `trace.jsonl`, and a verb that writes to the run compares both first. A file that differs prints one warning on
+  stderr, and the verb goes on. A trace edited this way counts the run's one doc-pass restart as spent, so deleting
+  the claim record grants no second restart.
 
 The guards cover what a model normally writes. A command built at run time, such as `G=git; $G push`, passes, and a
-shell write such as `sed -i` reaches no file-tool guard: the shell-write note names it after the call, and the
-review grades it as an untraced write. Isolating a subagent is the platform's job, and branch
+shell write such as `sed -i` reaches no file-tool guard. Isolating a subagent is the platform's job, and branch
 protection on the code host is the backstop for a merge.
 
 ## The run trace
 
-superdev records what happened during a run in `<run-root>/trace.log`. Hooks and `scope.js` write it, never an agent,
-so a reviewer can trust it as evidence of the order in which work happened, where the progress log is only the
-agents' own account. A test-first slice should show a failing test before the implementation that makes it pass,
-and only a record from outside the agent can show that order.
+superdev records what a run's `scope.js` calls observed in `<run-root>/trace.jsonl`. Only `scope.js` writes it, never
+an agent and never a hook, so a reviewer can trust it as evidence of what ran and in which order, where the progress
+log is only the agents' own account.
 
-One line per event, each naming its slice, or `scope`, and its agent:
+One JSON object per line, of four kinds:
 
-- **File edits** from the Edit, Write, and NotebookEdit tools, each classed as a test or an implementation by
-  `## Test paths` in `docs/agents/verification.md`, or by the defaults: `tests/`, `test/`, `__tests__/`, and `spec/`
-  directories, `*.test.*`, `*.spec.*`, `*_test.*`, and `test_*.py`, among others. A write a shell command makes is no
-  edit line.
-- **Test runs** through `scope.js test` (`full`, `focused`, `whole`, `path`, or `-- <command>`), with the command's
-  own exit status and the commit.
-- **Fail-to-pass outcomes** from `scope.js fail-to-pass`, which count as no test run.
-- **Subagent dispatches** and their ends, each named: `completed`, `failed`, `denied`, `stopped`, `unknown`, or
-  `session-end`. A `SendMessage` that resumes a finished subagent writes a `dispatch-resume` line.
-- **Ledger writes** by `scope.js`, among them the **step**: the chain command a scope has started and not completed.
-  The stage names the last completed step, so a scope under review reads stage `merged`, step `review`.
+- **`run` and `start`** from `scope.js test` (`full`, `timing`, `path`, or `selector`): the run's
+  command, its exit status, and the commit it ran at. The run judges the tree by its state at its start and its end.
+- **`step`** from the step verbs: the chain command a scope has started, blocked, or cleared. The stage names the
+  last completed step, so a scope under review reads stage `merged`, step `review`.
+- **`docs-restart`** from the doc pass's one review restart claim.
 
-The slice review reads the trace through read-only `scope.js` verbs, so no reviewer filters it by hand.
-`scope.js windows --slice <id>` lists each run of an implementer dispatch as a **window**, bounded by the trace's own
-line order. `scope.js trace` takes `--slice`, `--kind`, `--window`, and `--last` and prints only the lines a check
-needs, each exactly as recorded. A Missing RED step, a `pass-to-pass` outcome, and a change with no fail-to-pass
-outcome are Important findings. `scope.js fail-to-pass-check` grades a change from the trace and its commits, so a
-write a shell command made counts as a change too. On the full tier, the scope review
-checks that every merged slice had a slice review that ended after its last implementation. A green full-suite record
-is reused only where the latest run at that commit passed. The trace records no review verdict.
+File edits, subagent dispatches, and ledger writes other than a step are no trace record. The slice review reads the
+trace through the read-only `scope.js trace`, which takes `--slice`, `--kind`, and `--last` and prints the matching
+records exactly as recorded. The scope review reads the recorded runs the same way, and a green full-suite record is
+reused only where the latest run at that commit passed. The trace records no review verdict.
 
 Each run has its own trace: a new run under a label whose earlier run is closed moves the old trace aside to
-`trace-closed-<date>.log`. Run `/superdev:status <scope> --trace` to print a run's trace as a timeline, with
-`--slice <id>` for one slice.
+`trace-closed-<stamp>.jsonl`. A trace an older release wrote to `trace.log` is ignored. Run `/superdev:status <scope>
+--trace` to print a run's trace as a timeline, with `--slice <id>` for one slice.
 
 ## When a run root is removed
 
