@@ -341,8 +341,18 @@ that key is no target, so an architecture document you already keep there stays 
 removes a module, adds or moves a seam, or changes a dependency direction. A module is a unit of your repository
 with an interface and an implementation, at any scale: a function, a package, a slice of the system. A seam is a
 place where behavior can change without an edit at that place, such as an interface a module calls through that
-several implementations can sit behind. Correct the verdict when it is wrong. A
-structural feature in a repository with no target gets one before the plan cuts its slices:
+several implementations can sit behind. Plan states the verdict, yes or no with its reason, right after it asks
+where the feature deploys, shows it again in the breakdown you approve, and writes it on the scope anchor as a
+`**Structural:**` line. A plan document with no call for that line writes none, and the anchor lands without one. Correct the verdict when it is wrong. Plan writes no scope anchor until the drafted anchor
+carries exactly one well-formed Structural line. An anchor planned before the line existed has none, and its scope
+reviews as before.
+
+A new plan in a repository with no target writes one before the plan cuts its slices when the feature is
+structural, also when you correct the verdict to yes at the breakdown. When the feature is not structural, a new
+plan asks whether to derive a target now. Answer no, and plan writes nothing and asks again on the next new plan.
+An unattended run never answers that question for you. An append to a feature and a repair never ask it and never
+write a first target. On a plan across several repositories, the question covers the repository you plan from.
+A first write takes one of these routes:
 
 - In a new repository with no code for the feature to join, plan interviews you for the modules, their dependency
   direction, and the seams.
@@ -352,8 +362,8 @@ structural feature in a repository with no target gets one before the plan cuts 
   this plan. Skip, and the file stays as it is.
 
 A later structural feature amends the target in place, and you confirm that amendment before plan writes it, as
-you confirm a first write. Any other feature leaves it alone. Ask any plan to
-write or amend the target, structural or not.
+you confirm a first write. Any other feature leaves it alone. Ask a new plan to
+write the target, or any plan to amend an existing one, structural or not.
 
 **The file's parts.** A Modules table with a dependency diagram, the rules the shape may never break cited by
 their invariant ids, a Seams table, and a Divergences table. A divergence names where the code differs, what the
