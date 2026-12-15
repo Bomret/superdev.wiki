@@ -1,6 +1,6 @@
 A **scope run** is one feature on its way from plan to wrap-up. It lives on one scope branch, works in
 checkouts of its own, and keeps its state in a run root beside your checkout. This page covers the branch
-and its worktrees, how a run starts on the current base, the run lock, who holds a feature, one feature across
+and its worktrees, how a run starts on the current base, the run lock, who holds a feature, waiting on an outside issue, one feature across
 repositories, the run state the anchor mirrors, the guards, the run trace, and when a run root is removed.
 
 ## The scope branch and its worktrees
@@ -110,6 +110,32 @@ check, says so once, and names the `/superdev:setup` re-run that adds it. The se
 which two people starting one unassigned feature both claim it, but it cannot close it: no slice store offers a
 conditional assignment.
 
+## Waiting on an outside issue
+
+A slice store's native blocker relation can name any issue. When it names an issue outside the feature, such as a
+bug to fix first or another feature's issue, superdev calls it an **outside blocker** and waits on it. Add the
+relation on the host when work must wait. `/superdev:plan` does not write it.
+
+- **On a slice.** The slice does not start until the outside blocker is satisfied. `/superdev:implement` reads it
+  again each time it weighs the slice. When every remaining slice waits, the run stops and names each outside
+  blocker by its repository and number, with why it waits.
+- **On the scope anchor.** The whole feature waits, beside the anchor's `**Blocked by feature:**` line. On every
+  start, before it creates a run root or a branch, `/superdev:implement` names each wait on the anchor and asks
+  whether to implement the feature anyway. Your yes starts the run, and each slice still waits on its own outside
+  blockers. Under `--unattended` it blocks instead. `/superdev:conduct` asks the same question once for a shared
+  anchor, before it starts any repository. `/superdev:status` shows the anchor as `waiting`, or as `blocked` when
+  the blocker cannot be read. `/superdev:afk` leaves it out of its set unless the blocker is another anchor in that
+  set. Two anchors that block each other natively form a cycle, and `/superdev:afk` leaves both out. On a single-slice
+  feature the lone slice is the anchor, so its outside blockers count as anchor waits.
+- **When it is satisfied.** The issue is closed for a reason other than abandonment, or the store reports it
+  deleted. A pull request named as the blocker satisfies the wait only once it merges. An issue closed as abandoned
+  keeps the wait, and so does a blocker superdev cannot read, such as one in a repository your login cannot see.
+  To go ahead anyway, remove the relation on the host.
+
+The feature's own anchor named on one of its slices, and one of its slices named on its anchor, never hold work:
+superdev ignores each and says so. A store document an earlier `/superdev:setup` wrote keeps ignoring outside
+blockers until you run `/superdev:setup` again, which offers the new rule.
+
 ## One feature across repositories
 
 A Jira project several repositories share marks each issue with its repository's **Repository component**. One
@@ -131,7 +157,8 @@ against it, from its own checkout, and owns only its own slices and the Definiti
   `dod.md`, and stops on a line whose owner it cannot tell, naming the line and how to fix it on the epic.
   Ticks never touch another repository's line.
 - **Waiting on a sibling.** A slice may wait on another repository's slice under the same epic. It starts once
-  that slice is closed. A run whose every remaining slice waits stops and names each open sibling slice.
+  that slice is closed. A run whose every remaining slice waits stops and names each open sibling slice, and each
+  outside blocker it waits on (*Waiting on an outside issue* above).
 - **Closing.** `/superdev:wrap-up` closes its own repository's slices. It closes the epic only once every slice in
   every repository is closed and every line is settled. Until then it leaves the epic open and names what
   remains, and `/superdev:status` shows the run as waiting on those repositories, or ready for wrap-up.
@@ -257,3 +284,4 @@ it elsewhere first.
 - **A run in use.** A live run lock makes the command stop: a lock with no holder younger than an hour, or a lock whose holder session is listed by `claude agents --json`, however old (*The run lock* names the rule). A lock held by your own session never stops it, and a lock whose holder is gone no longer does.
 
 Run it from your main checkout, because the teardown removes the run's worktrees.
+
