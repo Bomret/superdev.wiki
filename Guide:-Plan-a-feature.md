@@ -32,6 +32,8 @@ A question whose answer turns on seeing or running something gets a prototype de
 
 A question a command requires by name keeps its fixed option set, is outside the two-option cap, and is asked every time: the release question, new or extend, the feature to extend, the deploy target, where a found defect goes, the brainstorm draft choices, and the setup choices. The same rule governs `/superdev:brainstorm` and the decisions in `/superdev:setup`.
 
+Right after the deploy question, the command states whether the feature is structural, yes or no with its reason, and shows the verdict again in the breakdown. On a new plan in a repository with no target architecture, it writes one for a structural feature and asks whether to derive one for any other (**Planning a feature**).
+
 ## Slicing and the store
 
 Once the tree is exhausted, the command grounds the decomposition in the code, offers a design sketch, and cuts vertical slices. Each slice is a complete path through every layer, green on its own, classified `behavior`, `mechanical`, or `docs`. Its `spec` names the interface its tests exercise, and its `acceptance` names its domain-level edge cases. Each slice gets a stable `id` and a `depends-on` list. A slice depends on another only when it cannot be green without it. You review the numbered breakdown and iterate until you approve it.
@@ -40,7 +42,7 @@ The store then receives:
 
 - The epic, carrying the global Definition of Done, each criterion tagged by the slice ids that deliver it. It also carries the visuals the plan earned (`## Slice graph`, `## Touch map`). A single-slice feature has no epic, and the lone slice carries the Definition of Done.
 - One issue per slice, created in parallel, with its labels and the configured assignee applied at creation, then the `depends-on` links.
-- On the scope anchor, the `**Deploy:**` line, an anchor dependency when the interview named a prerequisite feature, and an `**Intent:**` line naming the intent record the plan started from.
+- On the scope anchor, the `**Deploy:**` line, the `**Structural:**` line with the verdict, an anchor dependency when the interview named a prerequisite feature, and an `**Intent:**` line naming the intent record the plan started from.
 
 The command then tells you the expected execution tier: three slices or fewer run `lite`, more run `full`. It pushes the scope branch to the configured remote, so the feature can be implemented on another machine (**Planning a feature**). It then asks whether to release the feature now or leave the release to a human, and prints `/superdev:implement <feature-label>` with the real label.
 
