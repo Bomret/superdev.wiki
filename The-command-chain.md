@@ -7,6 +7,16 @@ running on Windows. **Guide: Ship and wrap up** covers the tail after the pull r
 
 ## The chain
 
+**Naming a feature.** Every command after `/superdev:plan` names a feature by its scope anchor's store reference:
+`#12` on GitHub or Forgejo, `PROJ-12` on Jira, in any spelling `/superdev:status` matches, such as `12`,
+`owner/repo#12`, or the issue URL. A slice's reference names its anchor's feature. The anchor carries the
+feature's **Scope name**, such as `fix/lite-perf`, on a `**Scope:**` line, and the Scope name names the scope branch
+and the run root. A command also accepts the bare slug, `lite-perf`, where a run root in this checkout holds it. An
+argument that reads as both stops and names both readings. A `<type>/<slug>` argument is refused with a message that
+names the reference form, except by `/superdev:review`, which reads it as a branch. A store document set up before
+this rule lacks the calls that read the Scope line, and a command handed a reference there names `/superdev:setup`
+(ADR 0332).
+
 The chain is a series of commands rather than one invocation (ADR 0013). Each command is still its own step with
 its own checks, and the ledger in the run root remembers where the scope stands, so a command you type partway
 through chains on from there, and one conversation runs a scope from implement to wrap-up.
@@ -60,7 +70,7 @@ reports the stage of every run. A command finds its scopetree from disk and read
 A feature whose scope anchor several repositories share runs one chain per repository. A participant is a repository
 that holds slices of the anchor. The slice store marks each slice with the repository's **Repository component**, a
 Jira component name recorded in the repository's `docs/agents/issue-tracker.md` ([definition](https://github.com/Bomret/superdev/blob/main/CONTEXT.md)). The run refuses to start for
-a repository with none. `/superdev:conduct <feature-label>` drives the participants from one session, and starts only
+a repository with none. `/superdev:conduct <anchor reference>` drives the participants from one session, and starts only
 when you type it. It asks once for a permission mode (`auto`, `acceptEdits`, or `default`). It takes this checkout as
 its own participant where this checkout holds a slice of the anchor, and takes each other participant's checkout path from the
 sibling record `/superdev:setup` wrote (see **Sibling repositories** below), asking you only for a path the record lacks. It refuses a path that is no git
@@ -84,7 +94,7 @@ A relay left waiting more than an hour leaves the run lock stale, so an implemen
 the run over.
 
 **Watching and steering a running participant.** At any point of a run, ask the conductor how the participants stand.
-`scope.js conduct status <feature-label>` prints, for each participant, its run root path, its stage, and each slice's
+`scope.js conduct status <scope name>` prints, for each participant, its run root path, its stage, and each slice's
 state. It also prints the open dispatches, the last failing test run with the tail of its output, the last progress
 line, and the last trace event. A test run that is still running shows as an `open test run` line, and the line reads
 `open test run none` where no run is open. Each steering entry you gave shows as taken or pending. The command reads
@@ -168,7 +178,7 @@ loop that reached its cap with a blocking finding.
 
 ## Afk runs
 
-`/superdev:afk [<label filter>]` takes released scope anchors through merge and close while the operator is away. The operator types it, and typing it is the merge consent for exactly the afk set it prints at its start. The set holds the open anchors that the slice store records as released, that are not shared with another repository, and that are not blocked. Each has no run past `planned`, matches the filter, and has dependencies that are closed or belong to the set. afk takes them one at a time, in dependency order and then oldest first. Each runs in its own headless session, which starts `/superdev:implement <label> --unattended` under the one permission mode the operator picks at the start. After each anchor, afk surveys again and skips the dependents of an anchor that blocked or failed. It ends with a report of what closed, what blocked, and what waits.
+`/superdev:afk [<filter>]` takes released scope anchors through merge and close while the operator is away. The operator types it, and typing it is the merge consent for exactly the afk set it prints at its start. The set holds the open anchors that the slice store records as released, that are not shared with another repository, and that are not blocked. Each has no run past `planned`, matches the filter (a change type that its Scope name leads with, or an anchor reference), and has dependencies that are closed or belong to the set. afk takes them one at a time, in dependency order and then oldest first. Each runs in its own headless session, which starts `/superdev:implement <anchor reference> --unattended` under the one permission mode the operator picks at the start. After each anchor, afk surveys again and skips the dependents of an anchor that blocked or failed. It ends with a report of what closed, what blocked, and what waits.
 
 Consent is bound to one child session. Submit-pr starts ship only where `scope.js afk consent` confirms two things: the scope's anchor is the one the afk record lists as running, and the invoking session is that anchor's recorded child session. A ship typed by hand, a ship from an outside loop, and a session started after a crash therefore merge nothing. A ship that afk consent started and then refuses the merge blocks the anchor, and the refusal leaves no consent for a later review to carry. Under posture `auto`, that ship deploys only where `docs/agents/deployment.md` carries the line `Unattended deploy: allowed`. Without the line, each target stays pending and the anchor waits for you.
 
@@ -309,5 +319,6 @@ Your test commands and knowledge-base backend commands run under `sh` from the P
 written the Git Bash way, such as `/c/Users/you/repo`, means the same folder as `C:/Users/you/repo`. When a test run
 exceeds its bound, superdev ends it and every process it started, though on Windows a process whose parent already
 exited can outlive the run. Windows without Git Bash, where Claude Code uses PowerShell, is not supported.
+
 
 
