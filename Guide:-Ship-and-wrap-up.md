@@ -195,24 +195,25 @@ refuses with all of them when any of these is true:
 For each unresolved defect still standing, it asks once: close with it standing, or keep the scope open.
 It then closes every open slice record, then the absorbed triage records, then the anchor. Each slice and anchor
 close first removes the status labels the issue carries (`ready`, `in-progress`, `in-review`, `blocked`, or Jira's ready
-label), so a closed issue keeps `epic`, its test-applicability label, and `released`, and no status label. On
-Jira the close also removes the feature label, because a Jira label lives only while an issue carries it. A
+label), so a closed issue keeps `epic`, its type label, its test-applicability label, and `released`, and no
+status label. No close removes a type label. A
 label that fails to come off is reported, naming the issue, and the issue still closes. A store document set
 up before this rule closes without removing labels; `/superdev:setup` offers the rule as a seed gap. A failed
 store call stops the command with nothing else changed, and running it again retries. A failed call on an
 absorbed record is the exception: wrap-up reports it, continues, and a rerun retries it.
 
-### The feature label goes
+### The feature label goes, on Forgejo
 
-A feature label marks live work only. Once every issue under it is closed, wrap-up deletes the feature label
-on GitHub and Forgejo, after it checks again that no open issue carries it. The finished feature is then named
-by its scope anchor's reference, such as `#876`. Wrap-up deletes only its own feature's label and leaves every
+GitHub and Jira carry no label per feature: a feature's slices are its anchor's children, and the anchor's type
+label stays. On Forgejo, a feature label groups the feature's issues and marks live work only. Once every issue
+under it is closed, wrap-up deletes it, after it checks again that no open issue carries it. On GitHub and Jira
+wrap-up has no label step. On Forgejo, wrap-up deletes only its own feature's label and leaves every
 other label in place. A delete that fails, or that an issue opened again under the label refuses, stops wrap-up
 with every close standing and the scope still `shipped`; running it again retries the delete. A repair keeps a
 fixed `repair` label that nothing deletes, so a closed repair stays visible to the original's routing.
-`/superdev:abandon` deletes the label of the feature it drops the same way. Once that delete ran, an interrupted
-abandon resumes with `/superdev:abandon <slug>`, because the anchor's reference then reads as a finished feature. A store document set up before
-this rule keeps every label and names `/superdev:setup`, which offers the calls as seed gaps.
+`/superdev:abandon` deletes the Forgejo label of the feature it drops the same way. Once that delete ran, an
+interrupted abandon resumes with `/superdev:abandon <slug>`, because the anchor's reference then no longer resolves.
+On GitHub and Jira the anchor's Scope line stays, so the reference still resolves while the run root stands.
 
 ### Absorbed triage records
 
@@ -279,3 +280,4 @@ covered, naming them, or naming why it could not read them. It then applies the 
 When the ledger carries no pull request number, ship cannot tell a never-opened pull request from one
 merged by hand. It names both cases and stops. Find the number on the host, record it with
 `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" pr set <n> --root <run-root>`, and run ship again.
+
