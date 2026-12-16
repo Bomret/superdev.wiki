@@ -5,7 +5,8 @@ repositories, the run state the anchor mirrors, the guards, the run trace, and w
 
 ## The scope branch and its worktrees
 
-Each feature gets one **scope branch**, named after its feature label, such as `feat/kb-topic-pages`.
+Each feature gets one **scope branch**, named after its **Scope name**, such as `feat/kb-topic-pages`: the value of
+the `**Scope:**` line on its scope anchor.
 `/superdev:plan` cuts it and pushes it. The run works in a **scopetree**, a separate checkout of that branch
 at `.superdev/scopes/<scope>/scopetree/`, so your own checkout is never switched and a second session can
 work in the same repository. On a plan of more than three slices, the full tier, each slice also gets its
@@ -181,7 +182,7 @@ and nothing retries or blocks. A write sends the new body only when every step s
 so a failed write never blanks the issue description. A run offline stays a run, and the snapshot can lag by one
 stage.
 
-**Resuming on another machine.** Clone the repository and run `/superdev:implement <feature-label>`. The run finds no
+**Resuming on another machine.** Clone the repository and run `/superdev:implement <anchor reference>`. The run finds no
 local ledger and a `## Run state` section whose stage is neither `shipped` nor `closed`, rebuilds the run root from
 it, fetches the run-state ref `refs/superdev/<scope>` with the trace and reports, fetches the scope branch, and
 re-enters the chain at the snapshot's stage. Slice statuses are reconciled against the branch's history, so a slice
@@ -245,7 +246,7 @@ trace through the read-only `scope.js trace`, which takes `--slice`, `--kind`, a
 records exactly as recorded. The scope review reads the recorded runs the same way, and a green full-suite record is
 reused only where the latest run at that commit passed. The trace records no review verdict.
 
-Each run has its own trace: a new run under a label whose earlier run is closed moves the old trace aside to
+Each run has its own trace: a new run under a Scope name whose earlier run is closed moves the old trace aside to
 `trace-closed-<stamp>.jsonl`. A trace an older release wrote to `trace.log` is ignored. Run `/superdev:status <scope>
 --trace` to print a run's trace as a timeline, with `--slice <id>` for one slice.
 
@@ -284,4 +285,5 @@ it elsewhere first.
 - **A run in use.** A live run lock makes the command stop: a lock with no holder younger than an hour, or a lock whose holder session is listed by `claude agents --json`, however old (*The run lock* names the rule). A lock held by your own session never stops it, and a lock whose holder is gone no longer does.
 
 Run it from your main checkout, because the teardown removes the run's worktrees.
+
 
