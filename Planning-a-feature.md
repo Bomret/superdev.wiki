@@ -150,7 +150,7 @@ parts do not connect.
 
 **The slice readiness check.** After the slices are drafted and before plan shows you the breakdown, plan
 dispatches `slice-readiness-reviewer` on `opus`. It hands the agent the drafted Definition of Done, a draft of
-the slices, the scope branch's code, and the feature label, and none of the interview. Before any run is open, no scope branch exists yet, so it reads
+the slices, the scope branch's code, and the Scope name, and none of the interview. Before any run is open, no scope branch exists yet, so it reads
 the base branch the scope branch will be cut from. The agent reads the slices as the
 implementer who must build them, and reports:
 
@@ -220,7 +220,7 @@ prose.
 ## Leaving superdev for small work
 
 **The inline off-ramp.** Some work needs no superdev run at all: a rename, a prose fix, a config tweak. When
-`/superdev:brainstorm` reaches its hand-off, or `/superdev:plan` has picked the feature label on a new plan, and the
+`/superdev:brainstorm` reaches its hand-off, or `/superdev:plan` has picked the Scope name on a new plan, and the
 agreed scope would carry no `behavior` slice, the command asks one question: do the work inline here, or continue
 superdev. The question names the kind of change it expects (mechanical, docs, or no code change) and why. Plan never
 asks it on a `fix` plan, an extend or repair plan, or once the interview has written a glossary term, ADR, invariant,
@@ -231,7 +231,7 @@ or triage record.
 **Inline here** cuts a new branch `inline/<slug>` from your current commit into its own worktree,
 `.superdev/inline/<slug>/` under your main working tree, which git ignores. Your own checkout keeps its branch and
 files, and uncommitted changes in it are not carried over. The work happens in that worktree. superdev writes no
-slice, epic, intent record, feature label, ledger, scope branch, or pull request. Brainstorm deletes only the intent
+slice, epic, intent record, ledger, scope branch, or pull request. Brainstorm deletes only the intent
 file it created in this session. Plan deletes only its own drafts, and settles an intent it was seeded from with a
 comment saying the intent is handled inline outside superdev. A worktree that cannot be cut stops the off-ramp with
 git's message and leaves every intent and draft as it was.
@@ -269,7 +269,7 @@ met. Before any command creates a triage record, it reads the open ones: a recor
 defect gets a comment, not a twin.
 
 A record you absorb shows the scope working on it from the moment plan files the scope. Plan posts a comment on
-the record naming the scope anchor and the feature label. On Jira, plan also links the record to the anchor with
+the record naming the scope anchor's reference and its Scope name. On Jira, plan also links the record to the anchor with
 the issue link type the store document names as its **Absorbs link type**, which `/superdev:setup` asks for. The
 link never makes the record a slice dependency. Without that value, the record gets the comment only, and plan
 names `/superdev:setup` once. An extension connects only the records it newly absorbs. Plan changes no status,
@@ -381,7 +381,7 @@ asks you about a row both scopes changed.
 
 Plan cuts the scope branch, commits the glossary terms, ADRs, invariants, and target architecture the interview captured, and pushes
 the branch at the end of every run, before it asks whether to release the feature. A feature planned on one
-machine can then be implemented on another: `/superdev:implement <feature-label>` adopts the run state from the
+machine can then be implemented on another: `/superdev:implement <anchor reference>` adopts the run state from the
 anchor and fetches the branch. `scope.js push` pushes plainly when the remote holds no such branch or lags it,
 overwrites a remote copy the base already holds through a lease on its exact tip, and refuses any other remote
 copy, listing its commits. A push that fails leaves the branch local, and plan prints the
@@ -393,9 +393,10 @@ A criterion `/superdev:verify-ship` observes false keeps a `not met:` note, the 
 `/superdev:wrap-up` refuses to close it. Verify-ship names `/superdev:plan` and its repair choice; run
 `/superdev:verify-ship` again instead when the failure was transient. Pick **repair** in `/superdev:plan`: the list
 shows every shipped scope with a criterion observed false. The repair is an ordinary `fix` feature with its own
-anchor, label (`fix/<scope>-repair` by default), branch, and Definition of Done, linked back by a
-`**Repairs:** #<original anchor>` line and a fixed `repair` label on its anchor. The label outlives the
-repair's feature label, which wrap-up deletes, so the original's routing still finds a closed repair. It
+anchor, Scope name (`fix/<scope>-repair` by default), branch, and Definition of Done, linked back by a
+`**Repairs:** #<original anchor>` line and a fixed `repair` label on its anchor. Nothing deletes that label, so the
+original's routing still finds a closed repair. It
 changes nothing on the original. Once the repair is wrapped up, run
 `/superdev:verify-ship` on the original, which ticks the criterion that now holds.
+
 
