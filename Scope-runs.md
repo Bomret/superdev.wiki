@@ -195,37 +195,31 @@ cannot hold the section's markup. The Definition-of-Done checklist is ticked on 
 
 ## What the guards check
 
-superdev holds a few rules with hooks, because a prompt alone cannot hold them. No hook reads a Bash command into
-words (ADR 0227).
+superdev holds few rules with hooks, because a prompt alone cannot hold them. No hook reads a Bash command into
+words (ADR 0334).
 
-- **merge-guard.** A subagent cannot integrate. It denies a subagent's Bash line that holds `git`, `gh`, `tea`, or
-  `scope.js` followed later by `push`, `merge`, `rebase`, or `pull` as a word, or `m` after `tea`. A word joined by a
-  hyphen is no verb, so `dod-merge` passes. The controller's calls pass. A denial names the rule and the heredoc
-  form a commit message passes in. A denial also names the case where a verb word is a segment of a path or ref,
-  such as `git add src/push/notify.ts`. The rewrite names the file through a parent directory whose path holds no
-  verb segment, or leaves the command to the controller. Some ordinary commands are denied too, such as a `grep` for `"git push"`: a
-  subagent rewrites them, and the controller runs what is needed.
-- **tree-guard.** A dispatched implementer cannot write with Edit, Write, or NotebookEdit into a checkout of a
-  repository that holds a run, outside that repository's `.superdev/`, nor into its git directory, a linked
-  worktree's or a submodule's included. The guard judges where the bytes would land, so a relative path, a `..`
-  segment, a symbolic link, and a different letter case all count as the place they lead to. A write into a
-  slicetree, into the run's own files, into a repository with no run, or by any agent other than an implementer
-  passes. The guard knows the implementer by its agent type: `implementer` after a `superdev:`, `superdev_`, or
-  `superdev-` prefix, because Claude Code reports a plugin agent's type with its plugin's prefix. An agent of your
-  own named `implementer`, and another plugin's `implementer`, pass. A call the guard cannot judge passes too.
-- **spawn-guard.** A dispatched superdev agent may spawn child agents of its own. The guard refuses a spawn of
-  any type but `Explore`, `Plan`, or the agent's own type written with its `superdev:` prefix, such as
-  `superdev:implementer`, and any spawn that sets `isolation`, because a child works in its parent's checkout. The
-  agent's own name written bare can name an agent of yours, so the guard refuses it. The agent does the work itself or reports it blocked. The controller's calls and
-  another plugin's agents pass.
+- **The merge is one act.** A scope's pull request reaches the base branch only through `scope.js merge`. In the same
+  call it checks the consent recorded for the scope: your typed `/superdev:ship`, your yes to the ship question, carried
+  consent, or afk consent. Without one it refuses and merges nothing. It then runs the merge script your repository's
+  `docs/agents/code-management.md` carries in its `## Merge` section, so your merge strategy stays in your document. The
+  verb reads that script from the base branch on the remote, so a repository that adds the section must land it there
+  first.
+- **The consent hook.** A hook on your answers to `AskUserQuestion` and on the commands you type hands them, as Claude
+  Code gave them, to `scope.js consent record`. The verb writes the consent record under the run lock, and only for an
+  answer or command the session's transcript shows. The hook writes nothing itself and lets every call through, even
+  when it fails.
+- **The after-step check.** The main loop runs `scope.js check baseline` before it dispatches a step agent and `scope.js
+  check after` when the agent returns. The check compares your main checkout's HEAD and status, its git configuration and
+  hooks, its refs, and its worktree list, and ignores what a live run's own work explains. Each difference becomes one
+  `**Degraded:**` bullet the pull request carries, and the chain goes on. A tag added since the baseline is no
+  difference. A baseline that is missing, or a git call that fails, reads `not checked`, never clean.
 - **Outside edits of a run's ledger or trace.** No hook refuses them. `scope.js` keeps a digest of `ledger.md` and
   `trace.jsonl`, and a verb that writes to the run compares both first. A file that differs prints one warning on
   stderr, and the verb goes on. A trace edited this way counts the run's one doc-pass restart as spent, so deleting
   the claim record grants no second restart.
 
-The guards cover what a model normally writes. A command built at run time, such as `G=git; $G push`, passes, and a
-shell write such as `sed -i` reaches no file-tool guard. Isolating a subagent is the platform's job, and branch
-protection on the code host is the backstop for a merge.
+An agent that calls the code host's merge directly, outside `scope.js merge`, is not stopped, and the after-step check
+sees no local ref move for a host-side merge. Branch protection on the code host is the backstop for a merge.
 
 ## The run trace
 
@@ -233,13 +227,15 @@ superdev records what a run's `scope.js` calls observed in `<run-root>/trace.jso
 an agent and never a hook, so a reviewer can trust it as evidence of what ran and in which order, where the progress
 log is only the agents' own account.
 
-One JSON object per line, of four kinds:
+One JSON object per line. The kinds are:
 
 - **`run` and `start`** from `scope.js test` (`full`, `timing`, `path`, or `selector`): the run's
   command, its exit status, and the commit it ran at. The run judges the tree by its state at its start and its end.
 - **`step`** from the step verbs: the chain command a scope has started, blocked, or cleared. The stage names the
   last completed step, so a scope under review reads stage `merged`, step `review`.
 - **`docs-restart`** from the doc pass's one review restart claim.
+- **`consent`** from the consent hook and `scope.js consent pending`: the ship question asked and the answer or typed
+  command that grants merge consent. `scope.js merge` reads it.
 
 File edits, subagent dispatches, and ledger writes other than a step are no trace record. The slice review reads the
 trace through the read-only `scope.js trace`, which takes `--slice`, `--kind`, and `--last` and prints the matching
