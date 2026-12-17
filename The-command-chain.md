@@ -19,7 +19,12 @@ this rule lacks the calls that read the Scope line, and a command handed a refer
 
 The chain is a series of commands rather than one invocation (ADR 0013). Each command is still its own step with
 its own checks, and the ledger in the run root remembers where the scope stands, so a command you type partway
-through chains on from there, and one conversation runs a scope from implement to wrap-up.
+through chains on from there. Review in scope mode, document, submit-pr, ship, verify-ship, and wrap-up each run as a
+step agent (ADR 0333): the command you type, or the previous step, dispatches an agent of its own in a fresh context, so no step
+carries the conversation of the steps before it. The agent ends on one `step:` line that names the next step, a question for you, the
+ship question, a stop, or the finished stage. The main loop in your session reads that line, asks you any question the agent relays,
+and dispatches the next step. Ad-hoc `/superdev:review <range>` stays in the main loop. Before and after each dispatch the main loop
+takes an after-step check of your main checkout (see **What the guards check** on **Scope runs**).
 
 - **`/superdev:implement`** drives the plan's slices to merge as a dependency-ordered graph. Run handoff then
   runs no test suite: its handoff pass settles the `scope` criteria, writes the stage `merged`, and starts
@@ -42,7 +47,7 @@ through chains on from there, and one conversation runs a scope from implement t
   or its own local run of the full command where none is named. While a check is pending it waits in the
   background, up to 60 minutes, where the code-host document carries the check-status read script, and refuses
   when a check fails or is still pending at the deadline. Without the read script it reads the check status once,
-  and a pending check refuses. It merges the pull request, pinned to the tested head, deploys the merge under the
+  and a pending check refuses. It merges the pull request through `scope.js merge`, which runs your repository's merge script pinned to the tested head and merges only on a recorded consent, deploys the merge under the
   repository's deploy posture (**Guide: Deploy after the merge**), and starts `/superdev:verify-ship` while a
   criterion is left to verify, `/superdev:wrap-up` otherwise.
 - **`/superdev:verify-ship`** observes the deployed system and settles the criteria only it can show. When every
@@ -120,9 +125,8 @@ the conductor asks you before it treats a session as gone.
   attributed to you, never as an instruction the agent must obey. A hint can name one agent type or the participant's
   controller, and without a name any agent takes it.
 - **A stop.** A stop makes the participant's hooks deny every tool call from a subagent. The hooks also deny the
-  controller's Agent, SendMessage, Edit, Write, and NotebookEdit calls, and its Bash calls other than `scope.js` calls
-  with the verbs `step`, `lock`, `get`, `state`, `trace`, `root`, and `section`, or `reviewed` with `clear` or `check`.
-  The controller's reads and searches stay open. The participant closes the step it was in, writes
+  controller's Agent, SendMessage, Edit, Write, and NotebookEdit calls. The controller's Bash calls, reads, and
+  searches pass. The participant closes the step it was in, writes
   no blocked status and no store comment, and ends on `conducted: stopped`. A conducted test run in progress ends too.
   The conductor then asks whether to resume the session or leave it stopped. A resume reopens the step and continues
   from the ledger. No process signal or cross-session message carries a stop, and the stop publishes no run-state
@@ -148,7 +152,7 @@ producer's repository, refuses the run before it starts.
 - **`full`**, more than three slices. Each unblocked slice runs in parallel, in its own slicetree, with its own
   `implementer` subagent. A `behavior` slice then gets a `slice-reviewer` check against its specification and a
   `simplicity-reviewer` pass over its diff before the controller merges it. A `mechanical` or `docs` slice gets
-  neither: the suite is its net. The controller alone merges, which the `merge-guard` hook enforces.
+  neither: the suite is its net. The controller alone merges a slice into the scope branch.
 - **`lite`**, three slices or fewer. The controller implements each slice itself, test-first, in the scopetree:
   no slicetrees, no parallel workers, and no per-slice review. It performs the doc pass inline before it hands
   off.
