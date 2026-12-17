@@ -56,9 +56,9 @@ takes an after-step check of your main checkout (see **What the guards check** o
 
 Every command also works outside the chain: `/superdev:review` on a commit range is read-only, and
 `/superdev:document` with no range reconciles the whole doc tree. Ship, verify-ship, and wrap-up start only when
-you type them, ask for them, or the command before them starts them. Ship also starts on your yes to submit-pr's
-ship question, and on carried consent from a clean review or document pass on a submitted scope (see The repair
-loop).
+you type them, ask for them, or the command before them starts them. Ship also starts on your yes to a ship question, which submit-pr asks and which a document pass on a submitted scope
+with no consent recorded asks too, and on carried consent from a clean review or document pass on a submitted scope
+(see The repair loop).
 
 ### The stage line
 
@@ -237,8 +237,9 @@ review restart, or a start that fails. An ad-hoc review or
 document run starts nothing, and `/superdev:plan` starts nothing: you type `/superdev:implement` after reading the
 plan. A started command runs exactly as if you had typed it, with every check and question it has.
 
-**The ship question.** After it opens the pull request, `/superdev:submit-pr` asks one question: ship it now? It
-names the pull request and says nobody has reviewed it. A yes merges it now through `/superdev:ship`, under your
+**The ship question.** After it opens the pull request, `/superdev:submit-pr` asks one question: ship it now? A
+document pass on a submitted scope with no consent recorded asks the same question, and so does a conducted review at
+`submitted`. It names the pull request and says nobody has reviewed it. A yes merges it now through `/superdev:ship`, under your
 code host's approval rules and branch protection, so review the pull request first. Any other answer prints
 `/superdev:ship <scope>` for later. Ship then starts `/superdev:verify-ship` or `/superdev:wrap-up` on those
 routes, and verify-ship starts wrap-up once every criterion settles. A ship another session's brief started asks
