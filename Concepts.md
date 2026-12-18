@@ -198,10 +198,17 @@ add sections and rules to the seeds, and a configured repository does not receiv
 add each one. Where the seed asks for a value specific to your repository, such as a triage label, the
 re-run asks the same question a first setup asks.
 
+A slice-store seed states a rule that holds on every backend by reference only. Such a **rule stub** keeps
+the rule's name and points to the one contract that states the rule. A document written from an older seed
+still carries the rule in full, and that copy keeps working, because a document's own statement of a rule
+wins over the contract. `/superdev:setup check` lists each such rule as a seed gap. A re-run shows your text
+beside the contract's, and replaces your copy with the stub when you apply it.
+
 A gap can be deliberate, for example a link direction your tracker uses the other way round. Record it
 as a **seed deviation** when the re-run offers it. The deviation goes into the document's own
-`## Seed deviations` section with your reason, and setup does not report it again. Switching to a
-different backend writes the new seed fresh and drops the old deviations.
+`## Seed deviations` section with your reason, and setup does not report it again. A rule you keep in
+full this way stays as you wrote it. Switching to a different backend writes the new seed fresh and drops
+the old deviations.
 
 A deviation can go stale when a later release renames the rule it names. `/superdev:setup check` lists
 such a **stale deviation** without reporting it as a gap, and a re-run offers to drop it or keep it. A
