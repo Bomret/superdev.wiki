@@ -2,7 +2,7 @@ A scope walks a chain of commands from its first slice to a closed anchor: `/sup
 `/superdev:review`, `/superdev:document`, `/superdev:submit-pr`, then `/superdev:ship`, `/superdev:verify-ship`,
 and `/superdev:wrap-up`. Each command reports and starts the next one in the same turn at its clean exit. This
 page covers what each command does, the stage line that remembers where a scope stands, the execution tiers,
-unattended runs, the conductor for several repositories, how each command starts the next, the shape of its last message, the operator file, and
+unattended runs, the conductor for several repositories, how each command starts the next, the shape of its last message, how superdev asks, the operator file, and
 running on Windows. **Guide: Ship and wrap up** covers the tail after the pull request.
 
 ## The chain
@@ -241,7 +241,8 @@ plan. A started command runs exactly as if you had typed it, with every check an
 document pass on a submitted scope with no consent recorded asks the same question, and so does a conducted review at
 `submitted`. It names the pull request and says nobody has reviewed it. A yes merges it now through `/superdev:ship`, under your
 code host's approval rules and branch protection, so review the pull request first. Any other answer prints
-`/superdev:ship <scope>` for later. Ship then starts `/superdev:verify-ship` or `/superdev:wrap-up` on those
+`/superdev:ship <scope>` for later. Asked in prose, the question names `/superdev:ship <scope>` as its yes: type
+that command to merge, and a typed "yes" merges nothing. Ship then starts `/superdev:verify-ship` or `/superdev:wrap-up` on those
 routes, and verify-ship starts wrap-up once every criterion settles. A ship another session's brief started asks
 you one yes first, because a brief is never merge consent.
 
@@ -266,6 +267,34 @@ its reason. An afk run then reads the anchor as blocked, never as still open. A 
 
 The Claude desktop app's own wrap-up guidance can occasionally win over a start. The command then ends on its
 `### Next` block, and you type the command it names.
+
+## How superdev asks
+
+superdev asks each question in the form that fits it (ADR 0338). An interview question, such as one from
+`/superdev:plan` or `/superdev:brainstorm`, comes in prose: the recommended answer and its reason first, then the
+alternative, and you answer in your own words. A short question with fixed options, such as the release question
+or the permission mode, comes on a click card, with its context in prose above the card. A question whose options
+are findings, drafts, or records comes in prose, its options listed.
+
+A prose question that offers several picks says how to give several, one, or none. A prose question that would
+delete, push, discard, resume, or override a wait acts only on a clear yes, and reads any other reply as no. A
+command that stops on a question has not ended: it prints its `### Next` block only after your answer.
+
+To have superdev ask every question in prose, add a deny rule that names `AskUserQuestion` alone, in
+`~/.claude/settings.json` for every project or in a project's `.claude/settings.local.json` for that project:
+
+```json
+{
+  "permissions": {
+    "deny": ["AskUserQuestion"]
+  }
+}
+```
+
+The rule removes the card from all of Claude Code, every other plugin and Claude Code's own questions included.
+superdev then asks every question in prose and merges only on a typed `/superdev:ship <scope>`. A card you
+dismiss counts as no, and superdev does not ask it again. An unattended run asks nothing, and a conducted run
+still relays each question to the conductor.
 
 ## The shape of the last message
 
@@ -324,6 +353,7 @@ Your test commands and knowledge-base backend commands run under `sh` from the P
 written the Git Bash way, such as `/c/Users/you/repo`, means the same folder as `C:/Users/you/repo`. When a test run
 exceeds its bound, superdev ends it and every process it started, though on Windows a process whose parent already
 exited can outlive the run. Windows without Git Bash, where Claude Code uses PowerShell, is not supported.
+
 
 
 
