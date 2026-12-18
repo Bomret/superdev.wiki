@@ -2,7 +2,7 @@
 `/superdev:plan` turns an intent into a Definition of Done and a set of vertical slices in your slice store.
 **Guide: Plan a feature** walks through a run. This page explains what the interview does along the way: how
 it asks, the criteria every plan carries, the reviewer's own criteria, the fresh-context reads of the slices and of a brainstorm's direction, the design sketch and the epic's
-visuals, the inline off-ramp, the records a plan reads and writes, the invariant register, the target architecture, and how a repair is planned.
+visuals, the inline off-ramp, cutting large work into a chain, the records a plan reads and writes, the invariant register, the target architecture, and how a repair is planned.
 
 ## How the interview asks
 
@@ -240,6 +240,37 @@ git's message and leaves every intent and draft as it was.
 It offers an ad-hoc `/superdev:review` of the new branch once you have committed. Its report names the worktree, the
 branch, and the commit it was cut from. Committing, merging, and removing the worktree and branch are yours.
 
+## Cutting large work into a chain
+
+**Why a chain.** A scope ends in one pull request. When a plan's breakdown is too large for anyone to review that
+pull request meaningfully, `/superdev:plan` can cut the work into a **chain** of features instead (not to be confused
+with the command chain, the order the commands run in). Each feature reaches
+`main` through its own, smaller pull request, and the first one lands without waiting for the rest.
+
+**Where you meet it.** On a new plan with two or more slices in one repository, plan judges at the breakdown whether
+the work is too large for one review. When it is, the breakdown shows cut lines: each link, its slices, and why the
+cut falls there. You accept, change, or decline the cut in the same approval that settles the slices. Extend,
+repair, single-slice, and multi-repository plans propose no cut.
+
+**What a valid cut keeps.** No slice sits in an earlier link than a slice it depends on, and the first link keeps at
+least one Definition-of-Done criterion of its own besides its `Reachable:` and release-risk lines.
+
+**What plan writes.** The first link becomes an ordinary feature: its anchor, Definition of Done, slices, scope branch,
+and run cover its own slices alone. Plan pins its `Reachable:` and release-risk lines for the first link alone, asking
+you only what the code cannot show, and shows the breakdown again for approval before it writes anything. Each later link becomes an intent record whose body opens with a `**Predecessor:**` line naming the
+link before it, and carries the criteria moved to it and the cut slices' titles as a starting point. Each criterion
+lands in the latest link that holds a slice delivering it. A criterion no single slice delivers, a documentation
+criterion, and the whole feature's `Reachable:` line land in the last link. A link record that cannot be written
+stays a ready local intent file.
+
+**Planning a later link.** Pick the link's intent record in a later `/superdev:plan`. Before its first question, plan
+says whether the predecessor is finished, abandoned, still open, or not yet planned. While it is open, plan recommends
+waiting and lets you plan anyway. The check only advises: a predecessor it cannot resolve is named in one line, and
+planning goes on.
+
+**Abandoning a link's predecessor.** `/superdev:abandon` on a scope names every open link record that waits on its
+anchor, and closes none of them.
+
 ## Records a plan reads and writes
 
 ### Intent records
@@ -252,7 +283,9 @@ written whole, and the report says so.
 
 Plan offers every open intent record and every local ready intent, and never picks one for you. When the scope
 is filed, it asks whether the intent is fully planned: yes closes the record with a comment linking the scope
-anchor, no keeps it open with a comment naming what this scope planned. The scope anchor carries an
+anchor, no keeps it open with a comment naming what this scope planned. Either comment opens with a fixed line,
+`Planned: <anchor> (<scope name>)`. A plan that cut a chain also names its link records on a `Links:` line, and
+keeps the record open while any link exists only as a local file. The scope anchor carries an
 `**Intent:**` line naming the record. `/superdev:status` shows each open record in an `intent` row.
 
 ### Open triage records join the plan
@@ -398,5 +431,6 @@ anchor, Scope name (`fix/<scope>-repair` by default), branch, and Definition of 
 original's routing still finds a closed repair. It
 changes nothing on the original. Once the repair is wrapped up, run
 `/superdev:verify-ship` on the original, which ticks the criterion that now holds.
+
 
 
