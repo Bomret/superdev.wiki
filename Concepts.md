@@ -266,3 +266,18 @@ Unset, the count is 1: most test runners already use every core, so one run at a
 throughput and free of port and database clashes. Raise it only when your suite's runs share no fixed port,
 database, or container. `/superdev:setup` asks for the count. The **Tests** page covers what a waiting run shows
 and how a dead run's slot frees.
+
+## Child deadline
+
+The longest time one headless `claude -p` session may run when `/superdev:afk` or `/superdev:conduct` starts it.
+Without a limit, a session that hangs would hold the run that started it for good. You choose the deadline once per
+run, in the same question as the permission mode: 4 hours is offered first, 8 hours second, and you can type any
+other length in minutes or hours. The run records it, and a resumed run keeps it.
+
+Each session start, and each resume of a conducted session, gets the whole deadline. A session still running at its
+deadline is stopped together with every process it started: superdev sends a polite stop first and a forced one five
+seconds later. `/superdev:afk` then reports the anchor as failed, with the timeout as its reason.
+`/superdev:conduct` reports the participant as failed, and a rerun offers to resume it, or only a fresh start where the session ended before it wrote a transcript.
+
+An afk run recorded by a superdev release without the deadline can be resumed, and the resume settles its interrupted
+anchors, but it starts no session. Discard it and start a fresh run. A conducted run recorded without the deadline asks for it once when you rerun it.
