@@ -36,7 +36,7 @@ Right after the deploy question, the command states whether the feature is struc
 
 ## Slicing and the store
 
-Once the tree is exhausted, the command grounds the decomposition in the code, offers a design sketch, and cuts vertical slices. Each slice is a complete path through every layer, green on its own, classified `behavior`, `mechanical`, or `docs`. Its `spec` names the interface its tests exercise, and its `acceptance` names its domain-level edge cases. Each slice gets a stable `id` and a `depends-on` list. A slice depends on another only when it cannot be green without it. You review the numbered breakdown and iterate until you approve it.
+Once the tree is exhausted, the command grounds the decomposition in the code, offers a design sketch, and cuts vertical slices. Each slice is a complete path through every layer, green on its own, classified `behavior`, `mechanical`, or `docs`. Its `spec` names the interface its tests exercise, and its `acceptance` names its domain-level edge cases. Each slice gets a stable `id` and a `depends-on` list. A slice depends on another only when it cannot be green without it. You review the numbered breakdown and iterate until you approve it. When the breakdown is too large for one pull request review, it also proposes cutting the work into a chain of features, which you accept, change, or decline in the same approval (see **Cutting large work into a chain** on the Planning a feature page).
 
 The store then receives:
 
@@ -71,4 +71,5 @@ The refusal names the signal and what clears it. There is no override. For a shi
 On an append the release question applies in both directions. **Later** removes a release signal the anchor already carries, so `/superdev:implement` does not build unreleased slices without asking.
 
 Run `/superdev:implement <anchor reference>` as usual. Run init seeds every slice the store reports as merged as `merged` and never dispatches it, so nothing is built a second time.
+
 
