@@ -261,7 +261,7 @@ superdev files a triage record for every real defect a run meets that no slice c
 fixes, and an unrelated one it leaves for a later plan (**Review**). A defect plan itself finds goes into this
 scope when it is related to the feature, in a planned slice or one of its own, and later only when it is
 unrelated. Plan's prior-art audit reads
-the open records and offers each one that matches the intent. Each record you absorb is cited by exactly one
+the open records and offers each one that matches the intent. When you start plan with an open record's reference, its title, or the argument of the `/superdev:plan` line in its body, plan absorbs that record without the question and says so in one line. A title or plan line that more than one open record carries absorbs none of them, and plan offers each one. Each record you absorb is cited by exactly one
 criterion as `(triage <reference>)`, and the anchor lists them on an `**Absorbs:**` line. The anchor check
 (**The criteria every plan carries**) holds the line and the citations together. While the scope is open, `/superdev:status` shows the record
 as `absorbed`, and no other plan offers it. `/superdev:wrap-up` closes each absorbed record whose criterion was
