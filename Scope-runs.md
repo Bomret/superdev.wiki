@@ -1,5 +1,5 @@
 A **scope run** is one feature on its way from plan to wrap-up. It lives on one scope branch, works in
-checkouts of its own, and keeps its state in a run root beside your checkout. This page covers the branch
+checkouts of its own, and keeps its state in a run root in the repository's main working tree. This page covers the branch
 and its worktrees, how a run starts on the current base, the run lock, who holds a feature, waiting on an outside issue, one feature across
 repositories, the run state the anchor mirrors, the guards, the run trace, and when a run root is removed.
 
@@ -27,6 +27,15 @@ slice into the scope branch.
 **Every worktree is prepared.** Before its first test run, each scopetree and slicetree runs the repository's
 prepare command, when `docs/agents/verification.md` names one, such as a dependency install. A failing
 preparation stops the run.
+
+**A session that cannot write there.** Every run root, scopetree, slicetree, and design sketch lives under the
+repository's main working tree. A Claude desktop session isolated in its own worktree cannot edit files there. So
+`/superdev:plan`, `/superdev:implement`, a scope review, and a `/superdev:document` pass on a live run or with pages to
+stage each make one test write under `.superdev/` at their start, and remove it again. When that write is refused, the
+command stops before it writes anything, quotes the refusal, and names the main working tree as the place to run it.
+An ad-hoc `/superdev:review` still delivers its whole review and leaves out only the inline-fix offer.
+`/superdev:brainstorm` drops a chosen design sketch, prototype, or inline off-ramp with one line, and goes on. Run the
+command again from a session whose working directory is the main working tree.
 
 ## Implement starts on the current remote base
 
@@ -193,6 +202,20 @@ issue's body** rule, both written by `/superdev:setup`. Jira carries no snapshot
 cannot hold the section's markup. The Definition-of-Done checklist is ticked on every backend
 ([Definition of Done and verification](https://github.com/Bomret/superdev/wiki/Definition-of-Done-and-verification)).
 
+## A session that cannot write under the main working tree
+
+A Claude desktop session isolated in its own git worktree refuses edits under the repository's main working tree,
+where the run root, the scopetree, and knowledge-base staging live. A command whose run edits there makes one write
+probe before its first such write: it writes a small file directly under the main working tree's `.superdev/` and removes it again.
+`/implement`, `/plan`, `/brainstorm`, `/document`, and `/review` probe this way. `/review` probes before its inline-fix
+question, `/brainstorm` when it picks a branch that writes there (a design sketch, a prototype, or the inline off-ramp),
+and the other commands before their first write there or to the slice store.
+
+A refused probe stops the command before it writes anything, claims an anchor, or comments on the slice store. The stop
+quotes the refusal and names the command to run from a session whose working directory is the main working tree. A
+command that writes there only on a branch drops that branch instead, so an ad-hoc review without the write access
+reports its findings and offers no inline fix, and a brainstorm goes on without the sketch, prototype, or off-ramp. A passed probe leaves no file behind.
+
 ## What the guards check
 
 superdev holds few rules with hooks, because a prompt alone cannot hold them. No hook reads a Bash command into
@@ -281,3 +304,4 @@ it elsewhere first.
 - **A run in use.** A live run lock makes the command stop: a lock with no holder younger than an hour, or a lock whose holder session is listed by `claude agents --json`, however old (*The run lock* names the rule). A lock held by your own session never stops it, and a lock whose holder is gone no longer does.
 
 Run it from your main checkout, because the teardown removes the run's worktrees.
+
