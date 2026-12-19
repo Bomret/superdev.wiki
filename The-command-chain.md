@@ -260,9 +260,10 @@ plan. A started command runs exactly as if you had typed it, with every check an
 **The ship question.** After it opens the pull request, `/superdev:submit-pr` asks one question: ship it now? A
 document pass on a submitted scope with no consent recorded asks the same question, and so does a conducted review at
 `submitted`. It names the pull request and says nobody has reviewed it. A yes merges it now through `/superdev:ship`, under your
-code host's approval rules and branch protection, so review the pull request first. Any other answer prints
-`/superdev:ship <scope>` for later. Asked in prose, the question names `/superdev:ship <scope>` as its yes: type
-that command to merge, and a typed "yes" merges nothing. Ship then starts `/superdev:verify-ship` or `/superdev:wrap-up` on those
+code host's approval rules and branch protection, so review the pull request first. Its yes is
+`Yes, ship it`, on the card, on a reply button, or typed as your message in the session that asked it. Typing
+`/superdev:ship <scope>` is a typed start and merges as well. Any other answer starts nothing, names `Yes, ship it`
+as the reply that ships, and leaves `/superdev:ship <scope>` for later. Ship then starts `/superdev:verify-ship` or `/superdev:wrap-up` on those
 routes, and verify-ship starts wrap-up once every criterion settles. A ship another session's brief started asks
 you one yes first, because a brief is never merge consent.
 
@@ -312,7 +313,8 @@ To have superdev ask every question in prose, add a deny rule that names `AskUse
 ```
 
 The rule removes the card from all of Claude Code, every other plugin and Claude Code's own questions included.
-superdev then asks every question in prose and merges only on a typed `/superdev:ship <scope>`. A card you
+superdev then asks every question in prose, and the ship question merges only on a typed `Yes, ship it` or a
+typed `/superdev:ship <scope>`. A card you
 dismiss counts as no, and superdev does not ask it again. An unattended run asks nothing, and a conducted run
 still relays each question to the conductor.
 
