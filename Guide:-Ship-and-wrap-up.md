@@ -266,7 +266,9 @@ asks no question, and it deletes them whatever happened to the scope branch.
 
 A branch that stays never stops the close. A prototype branch nobody pushed stays yours.
 
-Wrap-up then removes the run lock. The stage becomes `closed`. When staged knowledge-base pages wait, the command
+Wrap-up then removes the run lock. The stage becomes `closed`, but only while no Definition-of-Done line is open. When a
+line was changed after wrap-up first checked, the stage write refuses, wrap-up names each open line, prints
+`/superdev:verify-ship <scope>` as the next command, and leaves the stage at `shipped`. When staged knowledge-base pages wait, the command
 it prints is `/superdev:publish-kb <scope>`.
 
 ## If you merged by hand
@@ -280,4 +282,3 @@ covered, naming them, or naming why it could not read them. It then applies the 
 When the ledger carries no pull request number, ship cannot tell a never-opened pull request from one
 merged by hand. It names both cases and stops. Find the number on the host, record it with
 `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" pr set <n> --root <run-root>`, and run ship again.
-
