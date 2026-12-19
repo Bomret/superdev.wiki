@@ -1,4 +1,5 @@
 
+
 `/superdev:plan` turns an intent into a Definition of Done and a set of vertical slices in your slice store.
 **Guide: Plan a feature** walks through a run. This page explains what the interview does along the way: how
 it asks, the criteria every plan carries, the reviewer's own criteria, the fresh-context reads of the slices and of a brainstorm's direction, the design sketch and the epic's
@@ -90,9 +91,11 @@ answer lists a recorded deploy target. Every other feature answers them `none` w
 - [ ] Release risk: none — rollback, deploy-window data compatibility, production visibility: nothing deploys (posture `none`)
 ```
 
-Plan answers each category from the code where it can, and asks only what the code cannot show. A
-`Release risk:` criterion only a deployed system can show stays unticked until `/superdev:verify-ship` observes
-it. Record a deploy posture with `/superdev:setup`; without one, plan asks once whether the feature reaches a
+Plan answers each category from the code where it can, and asks only what the code cannot show. A criterion
+only a deployed system can show, a `Release risk:` one included, stays in the Definition of Done and names the
+deploy it needs. The review notes it `ceiling:`, and `/superdev:verify-ship` observes it after the deploy. A
+post-merge runbook's outcome is written as such a criterion, and its steps go in the delivering slice's
+specification. Record a deploy posture with `/superdev:setup`; without one, plan asks once whether the feature reaches a
 running production system.
 
 ### A fix feature's reproduction
