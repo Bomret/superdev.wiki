@@ -80,9 +80,13 @@ when you type it. It asks once for a permission mode (`auto`, `acceptEdits`, or 
 its own participant where this checkout holds a slice of the anchor, and takes each other participant's checkout path from the
 sibling record `/superdev:setup` wrote (see **Sibling repositories** below), asking you only for a path the record lacks. It refuses a path that is no git
 checkout, has no Jira store document, or names a component that matches none of the anchor's slices. It then starts that repository's
-chain as a headless `claude -p` session in its checkout, passing `--conducted`. The conductor builds no slice and
+chain as a headless `claude -p` session in its checkout, passing `--conducted`. The command depends on the run's stage:
+a run short of `submitted`, one with no run root yet included, starts `/superdev:implement`, which carries the run on from the
+stage its ledger records, also when every slice is done. A run at `submitted` or `shipped` starts `/superdev:ship`, which deploys
+what is pending and hands off to `/superdev:verify-ship` or `/superdev:wrap-up`. A run at `closed` starts nothing. The conductor builds no slice and
 writes no repository's run root. It keeps its own state in a git-ignored conduct record, and each repository's
-ledger and the slice store win over that record. Only a Jira store is supported.
+ledger and the slice store win over that record. Each participant has its own session directory beside the record. Every
+start and resume clears the earlier session's files there, and the files stay readable until the run closes. Only a Jira store is supported.
 
 Before every session start and resume, the conductor checks `claude auth status --json`. A login that is not usable, such as an expired claude.ai login, stops the run before the start, naming `claude auth login` and `claude setup-token`. A conduct record for the same label in another checkout refuses the start and names that checkout.
 
@@ -97,6 +101,22 @@ session with your answer, taken verbatim. A conducted submit-pr relays its ship 
 typed in the conductor for that repository, starts that repository's ship. Carried consent starts no conducted ship.
 A relay left waiting more than an hour leaves the run lock stale, so an implement typed in that checkout can take
 the run over.
+
+A conducted wrap-up closes the run without a question to you. It deletes the scope branch on the same terms as an afk
+run, only where the branch's content is contained in the base, and keeps it otherwise. It prints the staged
+knowledge-base pages line and starts no `/superdev:publish-kb`. Each unresolved entry or accepted triage record is a
+question the conductor relays to you, one per reply. A wrap-up that finds a Definition-of-Done line still open does not
+close: it prints `/superdev:verify-ship` as the next command and the run ends at `shipped`.
+
+After each end that reached `completed`, the conductor compares the anchor's Definition of Done with the participant's
+`dod.md`. A line that differs resumes the session once to sync the anchor. A line that has no counterpart on the other
+side is reported once, naming its participant and criterion, for a hand sync.
+
+**A limit end.** When Claude Code stops a session at a usage, session, weekly, or spend limit, the end is no failure.
+Every participant shares one quota, so the conductor starts and resumes nothing further, lets each running session reach
+its own end, and closes the run naming the reset time the limit message states. The session stays recorded. After the
+reset, `/superdev:conduct <anchor reference>` offers its resume or a fresh start. A session that failed offers the same
+two choices.
 
 **Watching and steering a running participant.** At any point of a run, ask the conductor how the participants stand.
 `scope.js conduct status <scope name>` prints, for each participant, its run root path, its stage, and each slice's
@@ -353,7 +373,3 @@ Your test commands and knowledge-base backend commands run under `sh` from the P
 written the Git Bash way, such as `/c/Users/you/repo`, means the same folder as `C:/Users/you/repo`. When a test run
 exceeds its bound, superdev ends it and every process it started, though on Windows a process whose parent already
 exited can outlive the run. Windows without Git Bash, where Claude Code uses PowerShell, is not supported.
-
-
-
-
