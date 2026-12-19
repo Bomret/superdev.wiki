@@ -236,6 +236,10 @@ words (ADR 0334).
   hooks, its refs, and its worktree list, and ignores what a live run's own work explains. Each difference becomes one
   `**Degraded:**` bullet the pull request carries, and the chain goes on. A tag added since the baseline is no
   difference. A baseline that is missing, or a git call that fails, reads `not checked`, never clean.
+  The check sees a change during the dispatch and cannot tell who made it, so each bullet reads as observed during
+  the dispatch. It names every other live Claude Code session whose working directory lies in a worktree of the
+  repository at the baseline or at the check, or whose listing row has no working directory, by its name or its id, with that directory or "an unknown directory". Where none was live, the
+  bullet says so. Where the session list could not be read at either moment, the bullet names that moment and why.
 - **Outside edits of a run's ledger, trace, or Definition-of-Done checklist.** No hook refuses them. `scope.js` keeps a digest of `ledger.md`,
   `trace.jsonl`, and `dod.md`, and a verb that writes to the run compares the three first. A file that differs prints one warning on
   stderr, and the verb goes on. A `dod.md` that exists but cannot be read refuses the verb. A write of `dod.md` by `scope.js` itself reseals it and warns of nothing. A trace edited this way counts the run's one doc-pass restart as spent, so deleting
