@@ -32,14 +32,18 @@ tier acting as its own. The run root's `dod.md` is authoritative.
 - **Review.** Every scope passes `/superdev:review`. The review copies the ticks from `dod.md` onto the
   anchor's own checklist, and the final reviewer judges every criterion, ticked or not. A broken one is
   unticked and repaired through the fix loop. A `holds` verdict can tick a criterion straight from its own
-  evidence. A criterion that names the test suite is judged without a review run: the review
+  evidence. When the final reviewer's criterion question reaches you, *holds, I checked* writes a `met:` note
+  carrying your own observation and the date, as `(operator, <date>)`, and an answer with no observation is asked
+  again. Later passes judge such a line as holding unless the branch shows the criterion failing. A criterion that names the test suite is judged without a review run: the review
   starts no full-suite run, and `/superdev:ship` takes the scope's full-suite evidence.
 - **Document.** `/superdev:document` re-checks the ticks its own commits could touch, unticks a broken one
   with a note, and settles every open `docs` criterion (see below).
 - **Ship and after.** `/superdev:ship` ticks nothing. A criterion still at the verification ceiling rides
   into the pull request as a post-merge checklist. `/superdev:verify-ship` then observes the deployed system
   and ticks those criteria with their evidence. `/superdev:wrap-up` refuses to close the anchor while a
-  criterion is still open (see below).
+  criterion is still open (see below), and the ledger refuses the `closed` stage over any open line, naming each line
+  and `/superdev:verify-ship`. No option overrides the refusal. A run root with no `dod.md` closes on the anchor
+  wrap-up already checked.
 
 **Every tick carries a note.** A ticked criterion carries its evidence. An unticked one carries why it is not
 met, or that only a deploy can verify it. A criterion nobody has judged yet carries no note. The note tells a
@@ -140,4 +144,3 @@ settles it instead of the review.
 
 Knowledge-base criteria keep the `ceiling` verdict: the doc pass only stages pages, and
 `/superdev:verify-ship` checks them once `/superdev:publish-kb` has published them.
-
