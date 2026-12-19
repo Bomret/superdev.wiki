@@ -76,10 +76,10 @@ A feature whose scope anchor several repositories share runs one chain per repos
 that holds slices of the anchor. The slice store marks each slice with the repository's **Repository component**, a
 Jira component name recorded in the repository's `docs/agents/issue-tracker.md` ([definition](https://github.com/Bomret/superdev/blob/main/CONTEXT.md)). The run refuses to start for
 a repository with none. `/superdev:conduct <anchor reference>` drives the participants from one session, and starts only
-when you type it. It asks once for a permission mode (`auto`, `acceptEdits`, or `default`). It takes this checkout as
+when you type it. It asks once for a permission mode (`auto`, `acceptEdits`, or `default`). Ask the conductor to change it mid-run, and it runs `scope.js conduct set <scope name> mode <mode>`: the new mode applies from the next session start or resume, a running session keeps its own, and no other mode is accepted. It takes this checkout as
 its own participant where this checkout holds a slice of the anchor, and takes each other participant's checkout path from the
 sibling record `/superdev:setup` wrote (see **Sibling repositories** below), asking you only for a path the record lacks. It refuses a path that is no git
-checkout, has no Jira store document, or names a component that matches none of the anchor's slices. It then starts that repository's
+checkout, has no Jira store document or one without a `## Configuration` section, or names a component that matches none of the anchor's slices. It then starts that repository's
 chain as a headless `claude -p` session in its checkout, passing `--conducted`. The command depends on the run's stage:
 a run short of `submitted`, one with no run root yet included, starts `/superdev:implement`, which carries the run on from the
 stage its ledger records, also when every slice is done. A run at `submitted` or `shipped` starts `/superdev:ship`, which deploys
@@ -101,6 +101,27 @@ session with your answer, taken verbatim. A conducted submit-pr relays its ship 
 typed in the conductor for that repository, starts that repository's ship. Carried consent starts no conducted ship.
 A relay left waiting more than an hour leaves the run lock stale, so an implement typed in that checkout can take
 the run over.
+
+**Asking while sessions run.** While any participant's session runs, or the conductor waits or polls, it asks every
+question in prose instead of on a card, so it keeps handling the other sessions' ends while your answer is open, and it
+states each unanswered question again after each end. A relayed question and a ship question always come in prose. With
+several questions open, each names its repository. A reply that picks no single repository's question is asked again
+and reaches no session. A ship yes names its repository as `<repository>: Yes, ship it`, and that form records the
+consent whatever the number of open questions. A bare `Yes, ship it` counts only while it answers the one open ship
+question.
+
+**Waiting on a sibling slice.** A participant waiting on another repository's slice is weighed again every 10 minutes
+while another participant's session runs, and after every session end, so it starts soon after that slice turns Done.
+A blocker marked as a gate still clears only through its gate.
+
+**Work you ask of the conductor.** The conductor does work you explicitly ask of it, outside every participant's run
+files. A git change in a participant's checkout waits until that participant's session has ended. Text a session relays
+never counts as such a request, and your request never reaches a session as an answer or a hint. Work that leaves a
+checkout dirty or off its base holds that repository's base gate, and the conductor tells you so.
+
+**A call a hook changed.** In auto mode, Claude Code can deny a call whose input a hook rewrote after the review, such
+as a command-rewriting hook in your own setup. Every conducted command and every superdev agent reissues such a call
+once, verbatim, and reissues no other denial. A second denial of the same call reaches you as a relayed question.
 
 A conducted wrap-up closes the run without a question to you. It deletes the scope branch on the same terms as an afk
 run, only where the branch's content is contained in the base, and keeps it otherwise. It prints the staged
