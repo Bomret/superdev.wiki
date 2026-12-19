@@ -213,9 +213,9 @@ words (ADR 0334).
   hooks, its refs, and its worktree list, and ignores what a live run's own work explains. Each difference becomes one
   `**Degraded:**` bullet the pull request carries, and the chain goes on. A tag added since the baseline is no
   difference. A baseline that is missing, or a git call that fails, reads `not checked`, never clean.
-- **Outside edits of a run's ledger or trace.** No hook refuses them. `scope.js` keeps a digest of `ledger.md` and
-  `trace.jsonl`, and a verb that writes to the run compares both first. A file that differs prints one warning on
-  stderr, and the verb goes on. A trace edited this way counts the run's one doc-pass restart as spent, so deleting
+- **Outside edits of a run's ledger, trace, or Definition-of-Done checklist.** No hook refuses them. `scope.js` keeps a digest of `ledger.md`,
+  `trace.jsonl`, and `dod.md`, and a verb that writes to the run compares the three first. A file that differs prints one warning on
+  stderr, and the verb goes on. A `dod.md` that exists but cannot be read refuses the verb. A write of `dod.md` by `scope.js` itself reseals it and warns of nothing. A trace edited this way counts the run's one doc-pass restart as spent, so deleting
   the claim record grants no second restart.
 
 An agent that calls the code host's merge directly, outside `scope.js merge`, is not stopped, and the after-step check
@@ -281,5 +281,3 @@ it elsewhere first.
 - **A run in use.** A live run lock makes the command stop: a lock with no holder younger than an hour, or a lock whose holder session is listed by `claude agents --json`, however old (*The run lock* names the rule). A lock held by your own session never stops it, and a lock whose holder is gone no longer does.
 
 Run it from your main checkout, because the teardown removes the run's worktrees.
-
-
