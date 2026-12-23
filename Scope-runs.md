@@ -11,9 +11,9 @@ Each feature gets one **scope branch**, named after its **Scope name**, such as 
 the `**Scope:**` line on its scope anchor.
 `/superdev:plan` cuts it and pushes it. The run works in a **scopetree**, a separate checkout of that branch
 at `.superdev/scopes/<scope>/scopetree/`, so your own checkout is never switched and a second session can
-work in the same repository. On a plan of more than three slices, the full tier, each slice also gets its
+work in the same repository. On a plan of more than three `behavior` slices, the full tier, each slice also gets its
 own **slicetree** under `.superdev/scopes/<scope>/slicetrees/`, and the controller merges each finished
-slice into the scope branch.
+slice into the scope branch. `mechanical` and `docs` slices do not count toward the tier.
 
 **Run kind.** Every run is `fresh` or `resumed`, decided once at its start:
 
@@ -44,7 +44,7 @@ merge pull requests your clone never fetched. So every `/superdev:implement` run
 the remote base into the scope branch before its first slice:
 
 1. It checks that the scopetree holds no uncommitted change and no unfinished merge, and stops otherwise. On a
-   plan of three slices or fewer, a slice in progress explains the change, so the run skips the base step and
+   plan of three `behavior` slices or fewer, a slice in progress explains the change, so the run skips the base step and
    resumes the slice.
 2. It fetches the base branch from the remote `docs/agents/code-management.md` names, with no password prompt
    and a time limit.
@@ -72,18 +72,20 @@ branch and records a degraded pass once, which the pull-request body lists.
 
 ## The run lock
 
-A scope run marks itself live through `<run-root>/run.lock`. A lock that names no holder under an hour old means a
-session is working on the run. An older lock means the run stopped or crashed, and another session may take it over. Each chain
+A scope run marks itself live through `<run-root>/run.lock`. A lock that names no holder counts as live while it is under
+an hour old. Its run is then busy. An older lock means the run stopped or crashed, and another session may take it over. Each chain
 command refreshes the lock at its own step, and every record `scope.js` writes to the run trace refreshes it too, so a
 run that keeps writing records stays live. The refresh creates no lock and changes only its timestamp.
 
-- **`/superdev:status`** shows a busy run in its `running` row and never recommends it.
-- **`/superdev:plan`** stops with `locked` on a busy run another plan session holds.
+- **`/superdev:status`** shows a busy run in its `running` row and never recommends it. A lock with no holder
+  counts there only while the run also has a standing step, one that a command started and has not completed.
+- **`/superdev:plan`** stops with `locked` on a busy run another plan session holds. On a run already at
+  `planned`, it stops only while a step stands.
 - **`/superdev:implement`** asks before it joins a busy run past the `planned` stage.
 
-A lock with no holder whose run writes no trace record for over an hour reads as crashed while it works. For such a
-lock, a session end leaves the lock fresh for an hour, so `/superdev:implement` in a new session asks before it joins the
-run until that hour has passed. A lock with a holder reads dead as soon as its session ends.
+A lock with no holder whose run writes no trace record for over an hour reads as crashed while it works. A session end
+leaves every lock with no holder fresh until an hour after its last refresh. Until then, `/superdev:implement` in a new
+session asks before it joins the run. A lock with a holder reads dead as soon as its session ends.
 
 **A lock that names its holder.** `/superdev:brainstorm` and `/superdev:plan` write a **pre-run lock**,
 `.superdev/locks/<session>.lock` in your main checkout, from their start to every exit. `/superdev:plan` copies its
@@ -165,9 +167,13 @@ against it, from its own checkout, and owns only its own slices and the Definiti
   still `todo`. Only a run started later is sure to read the new line. Slices the plan drafts count as
   `todo`. The plan names each repository left without a line, so you know it is uncovered.
   A criterion that holds only when the repositories work
-  together, such as an end-to-end check, belongs to its **integrating repository**: the one whose slice waits, over its own repository's blockers and
-  gates, on the criterion's slices in every other repository. That criterion stays whole and carries only that repository's slices, so its run
+  together, such as an end-to-end check, belongs to its **integrating repository**: the one whose slice waits on the
+  criterion's slices in every other repository. That criterion stays whole and carries only that repository's slices, so its run
   verifies that the pieces work together. A criterion that mixes both kinds is split into both.
+  That wait can be direct or run through a chain. Each link is a blocker within one repository or a **gate**. A gate is
+  a blocker on another repository that `/superdev:plan` marks with a kind on the waiting slice. A `base` gate clears once
+  the other repository's pull request merged. A `release` gate clears once that repository's deploy target reports a new
+  version. `/superdev:conduct` records each cleared gate, and the slice waits until then.
   `/superdev:plan` works the owner out and retags the line, and asks you
   to mark a gate or name the owner only where no single repository waits on all the others. It writes nothing to
   the slice store while any line's owner is unclear, on a new plan, an extend, and a repair alike. `/superdev:implement` keeps only its own lines in the run's
@@ -180,7 +186,8 @@ against it, from its own checkout, and owns only its own slices and the Definiti
   stands, because a live run there may hold a copy of it. The plan names each such open line that needs a split, so you
   can change it yourself.
 - **Waiting on a sibling.** A slice may wait on another repository's slice under the same epic. It starts once
-  that slice is closed. A run whose every remaining slice waits stops and names each open sibling slice, and each
+  that slice is closed. Where a gate marks the wait, the slice starts once the gate clears instead.
+  A run whose every remaining slice waits stops and names each open sibling slice, and each
   outside blocker it waits on (*Waiting on an outside issue* above).
 - **Closing.** `/superdev:wrap-up` closes its own repository's slices. It closes the epic only once every slice in
   every repository is closed and every line is settled. Until then it leaves the epic open and names what
@@ -252,8 +259,9 @@ words (ADR 0334).
   call it checks the consent recorded for the scope: your typed `/superdev:ship`, your yes to the ship question, carried
   consent, or afk consent. Without one it refuses and merges nothing. It then runs the merge script your repository's
   `docs/agents/code-management.md` carries in its `## Merge` section, so your merge strategy stays in your document. The
-  verb reads that script from the base branch on the remote, so a repository that adds the section must land it there
-  first.
+  verb reads that script from the remote's default branch, so a repository that adds the section must land it there
+  first. **Carried consent** is a consent you gave before, which still stands because the ship step that started on it
+  ended blocked. **Afk consent** comes from typing `/superdev:afk`, which consents to merging the features it lists.
 - **The consent hook.** A hook on your answers to `AskUserQuestion` and on the commands you type hands them, as Claude
   Code gave them, to `scope.js consent record`. The verb writes the consent record under the run lock, and only for an
   answer or command the session's transcript shows. The hook writes nothing itself and lets every call through, even
@@ -288,8 +296,9 @@ log is only the agents' own account.
 
 One JSON object per line. The kinds are:
 
-- **`run` and `start`** from `scope.js test` (`full`, `timing`, `path`, or `selector`): the run's
-  command, its exit status, and the commit it ran at. The run judges the tree by its state at its start and its end.
+- **`run` and `start`** from `scope.js test` (`full`, `timing`, `path`, or `selector`). A `run` record holds the
+  command, its outcome (`pass`, `fail`, or `unknown`), and the commit it ran at. A `start` record only marks that a run
+  began, and holds no command, outcome, or commit. The run judges the tree by its state at its start and its end.
 - **`step`** from the step verbs: the chain command a scope has started, blocked, or cleared. The stage names the
   last completed step, so a scope under review reads stage `merged`, step `review`.
 - **`docs-restart`** from the doc pass's one review restart claim.
@@ -299,7 +308,7 @@ One JSON object per line. The kinds are:
 File edits, subagent dispatches, and ledger writes other than a step are no trace record. The slice review reads the
 trace through the read-only `scope.js trace`, which takes `--slice`, `--kind`, and `--last` and prints the matching
 records exactly as recorded. The scope review reads the recorded runs the same way, and a green full-suite record is
-reused only where the latest run at that commit passed. The trace records no review verdict.
+reused only where the latest full run at its commit passed on a clean tree. The trace records no review verdict.
 
 Each run has its own trace: a new run under a Scope name whose earlier run is closed moves the old trace aside to
 `trace-closed-<stamp>.jsonl`. A trace an older release wrote to `trace.log` is ignored. Run `/superdev:status <scope>
