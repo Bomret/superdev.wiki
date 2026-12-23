@@ -13,9 +13,8 @@ running on Windows. **Guide: Ship and wrap up** covers the tail after the pull r
 feature's **Scope name**, such as `fix/lite-perf`, on a `**Scope:**` line, and the Scope name names the scope branch
 and the run root. A command also accepts the bare slug, `lite-perf`, where a run root in this checkout holds it. An
 argument that reads as both stops and names both readings. A `<type>/<slug>` argument is refused with a message that
-names the reference form, except by `/superdev:review`, which reads it as a branch. A store document set up before
-this rule lacks the calls that read the Scope line, and a command handed a reference there names `/superdev:setup`
-(ADR 0332).
+names the reference form, except by `/superdev:review`, which reads it as a branch. A store document that states no call for reading the Scope line needs no change, because a command then
+applies superdev's own rule for that read (ADR 0332, ADR 0348).
 
 The chain is a series of commands rather than one invocation (ADR 0013). Each command is still its own step with
 its own checks, and the ledger in the run root remembers where the scope stands, so a command you type partway
