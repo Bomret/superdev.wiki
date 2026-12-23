@@ -1,11 +1,14 @@
 This guide covers the tail of a superdev run: from a reviewed and documented scope branch to a closed
 scope anchor. Four commands take it there. `/superdev:submit-pr` opens the pull request. An unattended chain
-ends there unless `/superdev:afk` consents for its scope. An attended chain continues on your yes to submit-pr's ship question. `/superdev:ship` merges the
+ends there unless `/superdev:afk` consents for its scope. An attended chain continues on your yes to submit-pr's ship question, or on an approval you gave ahead of time. `/superdev:ship` merges the
 pull request. `/superdev:verify-ship` settles the criteria that only a deployed system can show.
 `/superdev:wrap-up` closes the anchor and takes the run down.
 
 Of the four tail commands, `/superdev:submit-pr` accepts `--unattended`. Ship, verify-ship, and wrap-up accept it only under afk consent, which `/superdev:afk` gives for the scope it takes through the chain, and refuse it otherwise. Each starts only when you typed the command, asked for it,
-or the command before it started it. Ship starts on your yes to submit-pr's ship question. Verify-ship and
+or the command before it started it. You can start ship by typing it or asking for it. It also starts when
+you answer yes to submit-pr's ship question, or when you approved the merge in your own words. A clean review or
+documentation pass of a `submitted` scope starts it while your earlier consent is still recorded. Afk consent starts it
+too. Verify-ship and
 wrap-up start on ship's routes. `/superdev:wrap-up` also starts when `/superdev:verify-ship` settles every
 criterion. Without afk consent, no unattended run performs any of these three. Under afk consent, submit-pr starts ship, and ship starts verify-ship and wrap-up on its routes. [The command chain](https://github.com/Bomret/superdev/wiki/The-command-chain) covers the chain start.
 [Guide: Deploy after the merge](https://github.com/Bomret/superdev/wiki/Guide:-Deploy-after-the-merge) covers what `/superdev:ship` does after the merge.
@@ -37,7 +40,9 @@ It gates on the stage first. A stage of `documented` proceeds silently. An earli
 `documented-unreviewed`, names the command that has not run and asks once whether to submit anyway. A
 scope already at `submitted` prints its existing pull request and opens no second one. A standing
 unresolved defect gets the same ask-once treatment. With `--unattended`, a missing step or a standing
-defect is a refusal. [Review](https://github.com/Bomret/superdev/wiki/Review) covers what such a defect is.
+defect is a refusal. Submit-pr also refuses while a defect that the run recorded as related to the scope is not fixed.
+It refuses attended and unattended alike, and points you to `/superdev:review <scope>`. No answer submits past it.
+[Review](https://github.com/Bomret/superdev/wiki/Review) covers both kinds of defect.
 
 Submit-pr runs no test. The full suite runs after the pull request opens, at ship: in the named CI checks
 that `docs/agents/verification.md`'s `## CI` section lists, or as a local run where it names none ([Tests](https://github.com/Bomret/superdev/wiki/Tests)).
@@ -49,12 +54,43 @@ record the run left: `## Full suite` (where the full suite runs), `## Degraded p
 verification ceiling as a checkbox. The pull request's number lands in the ledger the moment it opens.
 
 The run stays standing: the scope checkout, the slice checkouts, the run lock, and the open anchor all
-remain. It asks one question: ship it now? The question names the pull request and says nobody has reviewed it.
-Its yes is `Yes, ship it`, on the card, on a reply button, or typed in the session that asked it.
+remain. Where you approved the merge ahead of time, submit-pr starts ship and asks nothing (see Approve a merge in your own words). Otherwise it asks one question: ship it now? The question names the pull request and says nobody has reviewed it.
+Its yes is `Yes, ship it`, on the card, on a reply button, or typed in the session that asked it. An answer in your own words that clearly approves the merge counts too.
 A yes merges it through `/superdev:ship`, exactly as typing the command does, so review it first and answer then.
 Where CI checks are named, the question says that a yes merges once every one is green, and that ship waits up to
 60 minutes for them where the code-host document carries the check-status read script. Any other answer prints `/superdev:ship <scope>` for later. An unattended run asks no ship question. You can still fix a submitted scope: `/superdev:review <scope>`
 re-runs the review, and starts from a red suite record or a failed named check.
+
+## Approve a merge in your own words
+
+You can approve a merge before the pull request exists. The approval works on an attended run, from
+`/superdev:implement` on:
+
+1. Type the approval as a message of your own, for example `yes, ship it when the review is clean`. You can also put it
+   beside the command, for example `/superdev:implement #12 and ship it once CI is green`.
+2. Read what superdev shows you: the message it recorded, the run, the deploy posture, the deploy targets, the
+   anchor's deploy line, and the named CI checks. A refusal shows its reason, and then nothing is recorded.
+3. Let the run continue. It merges after its gates and asks no ship question.
+
+Ship can still ask you before it goes on, in these cases:
+
+- A deploy or CI term differs from the terms you approved, or superdev cannot compare them.
+- An unresolved defect stands.
+- Under the `auto` posture, the deployment document changed on the base branch while the pull request merged. Ship then
+  asks before it deploys.
+
+superdev records only a clear approval. A question, a plan for later, pasted text, and a condition that superdev does not
+check record nothing. The conditions it checks are a green review, a named CI check, and the full suite where ship takes
+it. One message approves one run once.
+
+To withdraw an approval, say so in your own words, for example `wait, do not merge yet`. The withdrawal ends every
+approval of that run, a typed `/superdev:ship` included. A new approval counts again. The consent `/superdev:afk`
+gives stays, and superdev tells you so. A run under a conductor is stopped in the conductor. A message you type
+while a step runs in the foreground can reach superdev only after that step returns. To stop a merge at that
+moment, interrupt the run. superdev tells you when the merge may already have landed.
+
+An unattended run and a conducted run read no approval in your own words. An earlier superdev release without this
+feature ignores a withdrawal, so do not continue the run on such a release.
 
 ## Merge the pull request
 
@@ -64,6 +100,8 @@ merge. It refuses, naming the reason, when one of these holds:
 - The stage is short of `submitted`.
 - No pull request is found. The `push-only` posture opens none, or someone closed the pull request by
   hand without merging.
+- A defect that the run recorded as related to the scope still waits for its fix. No answer merges past it. Ship
+  names each one and points you to `/superdev:review <scope>`.
 - The scope branch carries a commit that no scope review judged and no doc pass made, such as a fix committed
   straight onto the branch after the review. Ship merges and pushes nothing, names each such commit, and points you
   to `/superdev:review <scope>`. A clean review covers those commits and starts ship again with no new yes from you.
@@ -87,6 +125,10 @@ merge. It refuses, naming the reason, when one of these holds:
   over every path changed since the green record, and a pass carries that record to the tip. Otherwise it runs the full command, or the whole-repo command where one is configured, on the tip, and
   merges only on green. A run that never finished records nothing and merges nothing.
 - An unresolved defect stands and you decline to merge with it standing.
+- The scope branch takes an ADR number or an invariant id that the base branch, or the scope branch of another live
+  plan run, already holds. Ship names each collision and the number to take. Renumber it on the scope branch,
+  then run `/superdev:review <scope>` and `/superdev:ship <scope>`. A collision check that cannot run merges nothing
+  either.
 - The anchor lists a deploy target that `docs/agents/deployment.md`'s targets table lacks.
 - The pull request is a draft and `docs/agents/code-management.md` states no **Mark ready** call. The refusal
   points you to `/superdev:setup`, whose re-run offers the call.
@@ -281,5 +323,9 @@ merged head is not a commit the green suite record covers. It writes one more de
 covered, naming them, or naming why it could not read them. It then applies the deploy posture as usual.
 
 When the ledger carries no pull request number, ship cannot tell a never-opened pull request from one
-merged by hand. It names both cases and stops. Find the number on the host, record it with
-`node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" pr set <n> --root <run-root>`, and run ship again.
+merged by hand. It names both cases and stops. Find the number on the host and give it to your Claude Code
+session, with the request to record it. The session runs
+`node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" pr set <n> --root <run-root>`. Do not paste this command into your own
+shell: `${CLAUDE_PLUGIN_ROOT}` stands for the installed plugin's directory, which your shell does not set.
+`<run-root>` is the run's directory, `.superdev/scopes/<scope>/` in your repository's main working tree. Then run ship
+again.
