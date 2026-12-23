@@ -1,3 +1,4 @@
+
 A **scope run** is one feature on its way from plan to wrap-up. It lives on one scope branch, works in
 checkouts of its own, and keeps its state in a run root in the repository's main working tree. This page covers the branch
 and its worktrees, how a run starts on the current base, the run lock, who holds a feature, waiting on an outside issue, one feature across
@@ -28,14 +29,12 @@ slice into the scope branch.
 prepare command, when `docs/agents/verification.md` names one, such as a dependency install. A failing
 preparation stops the run.
 
-**A session that cannot write there.** Every run root, scopetree, slicetree, and design sketch lives under the
-repository's main working tree. A Claude desktop session isolated in its own worktree cannot edit files there. So
-`/superdev:plan`, `/superdev:implement`, a scope review, and a `/superdev:document` pass on a live run or with pages to
-stage each make one test write under `.superdev/` at their start, and remove it again. When that write is refused, the
-command stops before it writes anything, quotes the refusal, and names the main working tree as the place to run it.
-An ad-hoc `/superdev:review` still delivers its whole review and leaves out only the inline-fix offer.
-`/superdev:brainstorm` drops a chosen design sketch, prototype, or inline off-ramp with one line, and goes on. Run the
-command again from a session whose working directory is the main working tree.
+**A release tool runs in a separate clone.** A release tool computes or publishes a version, and it fetches or pushes
+release branches or tags. semantic-release is one. Worktrees of one repository share their branches, so even a dry run
+in a scopetree can move the base branch under your own checkout. That checkout then shows a shipped commit as reversed.
+An agent that needs such a check runs it in a separate clone and removes the clone afterwards. Without a clone, it
+reports the check as not run. Publishing a release stays yours. A deploy target's recorded command is separate, and
+`/superdev:ship` alone runs it.
 
 ## Implement starts on the current remote base
 
@@ -158,14 +157,27 @@ against it, from its own checkout, and owns only its own slices and the Definiti
   its own slices and lines.
 - **The Definition of Done.** A line tagged with slices belongs to the repository whose slices it names. A
   `scope` or `docs` line names its repository: `scope (Billing API)`, `docs (Web)`. Each repository carries its
-  own `Reachable:` and `Release risk:` lines. A criterion that spans repositories, such as an end-to-end check,
-  belongs to its **integrating repository**: the one whose slice waits, over its own repository's blockers and
-  gates, on the criterion's slices in every other repository. The criterion stays whole and carries only that repository's slices, so its run
-  verifies that the pieces work together. `/superdev:plan` works the owner out and retags the line, and asks you
+  own `Reachable:` and `Release risk:` lines. A criterion that covers several repositories takes one of
+  two forms (ADR 0344). Where each repository can verify its part from its own checkout alone, such as "every suite is
+  green", `/superdev:plan` writes one line for each repository the criterion applies to. A repository with no slice
+  under the epic gets no line. A sibling repository gets its line only while every slice it holds under the epic is
+  still `todo`. Only a run started later is sure to read the new line. Slices the plan drafts count as
+  `todo`. The plan names each repository left without a line, so you know it is uncovered.
+  A criterion that holds only when the repositories work
+  together, such as an end-to-end check, belongs to its **integrating repository**: the one whose slice waits, over its own repository's blockers and
+  gates, on the criterion's slices in every other repository. That criterion stays whole and carries only that repository's slices, so its run
+  verifies that the pieces work together. A criterion that mixes both kinds is split into both.
+  `/superdev:plan` works the owner out and retags the line, and asks you
   to mark a gate or name the owner only where no single repository waits on all the others. It writes nothing to
   the slice store while any line's owner is unclear, on a new plan, an extend, and a repair alike. `/superdev:implement` keeps only its own lines in the run's
-  `dod.md`, and stops on a line whose owner it cannot tell, naming the line and how to fix it on the epic.
+  `dod.md`, and stops on a line whose owner it cannot tell, naming the line and how to fix it on the epic. A line
+  tagged with slices of several repositories is fixed by a split or by an integrating repository's tag, as above.
   Ticks never touch another repository's line.
+- **Extending the plan.** An extend applies the split test to its new lines. It also applies it to lines whose owner it
+  cannot tell and to its own repository's lines, as long as they carry no verdict yet. It splits only a line that passes
+  the test, so a joint criterion stays whole. It leaves another repository's existing line with a clear owner as it
+  stands, because a live run there may hold a copy of it. The plan names each such open line that needs a split, so you
+  can change it yourself.
 - **Waiting on a sibling.** A slice may wait on another repository's slice under the same epic. It starts once
   that slice is closed. A run whose every remaining slice waits stops and names each open sibling slice, and each
   outside blocker it waits on (*Waiting on an outside issue* above).
@@ -204,17 +216,23 @@ cannot hold the section's markup. The Definition-of-Done checklist is ticked on 
 
 ## A session that cannot write under the main working tree
 
-A Claude desktop session isolated in its own git worktree refuses edits under the repository's main working tree,
-where the run root, the scopetree, and knowledge-base staging live. A command whose run edits there makes one write
-probe before its first such write: it writes a small file directly under the main working tree's `.superdev/` and removes it again.
-`/implement`, `/plan`, `/brainstorm`, `/document`, and `/review` probe this way. `/review` probes before its inline-fix
-question, `/brainstorm` when it picks a branch that writes there (a design sketch, a prototype, or the inline off-ramp),
-and the other commands before their first write there or to the slice store.
+Every run root, scopetree, slicetree, design sketch, and staged knowledge-base page lives under the repository's main
+working tree. A Claude desktop session isolated in its own git worktree cannot edit files there. So a command makes one
+write probe before its first such write: it writes a small file directly under `.superdev/` and removes it again. A
+passed probe leaves no file behind. `/superdev:implement`, `/superdev:plan`, `/superdev:brainstorm`,
+`/superdev:document`, and `/superdev:review` probe this way:
+
+- **A scope review** probes at its start.
+- **An ad-hoc review** probes before its inline-fix question.
+- **`/superdev:document`** probes at its start, on a live run or with pages to stage.
+- **`/superdev:brainstorm`** probes when it picks a branch that writes there: a design sketch, a prototype, or the inline
+  off-ramp.
+- **`/superdev:implement` and `/superdev:plan`** probe at their start.
 
 A refused probe stops the command before it writes anything, claims an anchor, or comments on the slice store. The stop
 quotes the refusal and names the command to run from a session whose working directory is the main working tree. A
-command that writes there only on a branch drops that branch instead, so an ad-hoc review without the write access
-reports its findings and offers no inline fix, and a brainstorm goes on without the sketch, prototype, or off-ramp. A passed probe leaves no file behind.
+command that writes there only on a branch drops that branch instead. An ad-hoc review then delivers its whole report
+and offers no inline fix. A brainstorm drops the sketch, prototype, or off-ramp with one line, and goes on.
 
 ## What the guards check
 
