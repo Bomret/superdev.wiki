@@ -229,7 +229,7 @@ record, it finds the Definition of Done criterion whose text carries `(triage <r
 - A record that no criterion cites stays open, and wrap-up reports it by name.
 
 Wrap-up asks again about a kept record on a rerun, because the store offers no read of a record's comments.
-A store document that describes no `Absorbs` line has nothing to close, and the anchor closes as usual.
+An anchor with no `Absorbs` line has nothing to close, and it closes as usual.
 
 After a successful close it removes the scope checkout, the slice checkouts, and any leftover slice branch.
 It keeps the rest of the run root as the paper trail, and it keeps `.superdev/kb-pending/<scope>/`.
