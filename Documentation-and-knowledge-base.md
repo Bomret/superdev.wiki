@@ -10,10 +10,8 @@ The command is a controller: it reads the configuration, picks the mode, dispatc
 
 - **`doc-writer`** performs the documentation pass that `references/doc-pass.md` states. It rewrites the
   `AGENTS.md` hierarchy and the top-level docs the change touched, deletes stale text, and performs the
-  knowledge-base pass. Over a range, it also brings the comments and docstrings of the non-Markdown files the
-  range changes into agreement with the code. It rewrites comment text only and never a code token, and names a
-  stale comment in a file outside the range in its report, unedited. It commits on the current branch and never
-  pushes, merges, or rebases.
+  knowledge-base pass. Over a range, it also corrects stale docs and comments anywhere in the repository
+  (*What the pass corrects*). It commits on the current branch and never pushes, merges, or rebases.
 - **`doc-reader`** reads the docs cold. It receives the file list, the path of
   `docs/agents/documentation.md`, a commit range, and the tree to check against, and no narrative of the
   work. It verifies every checkable claim against the repository, reports what fails, and changes nothing. `/superdev:publish-kb` dispatches it too when the base moved past
@@ -24,11 +22,13 @@ The command is a controller: it reads the configuration, picks the mode, dispatc
 
 - **Reconcile against a change.** A git range or an area path gives a focused reconcile of what changed
   there. The chain always passes the scope's own commits. The writer starts from `git diff --stat` and
-  `git log` over the range, then opens only the docs the changed areas touch. An empty invocation reconciles
+  `git log` over the range, then opens the docs the changed areas touch and searches the repository for the
+  names and rules the range changed. An empty invocation reconciles
   `README.md`, the whole `AGENTS.md` tree, and the knowledge base against the current repository.
 - **Audit the whole doc set.** `/superdev:document audit` lets the reader go first, and the writer fixes only
   what the reader finds. The audit set is the `AGENTS.md` hierarchy, `README.md`, `CONTEXT.md`,
-  `docs/invariants.md` where present, and the local knowledge-base pages. An optional `## Audit set` section
+  `docs/invariants.md` where present, `docs/architecture.md` where it is a marked target
+  architecture (**Planning a feature**), and the local knowledge-base pages. An optional `## Audit set` section
   in `docs/agents/documentation.md` adds globs. With `--chained`, the audit runs as a `/superdev:sweep` leg,
   dispatches no writer, and commits nothing (**Guide: Sweep a repository**).
 - **Bootstrap a brownfield repository.** An empty invocation on a repository whose convention is the
@@ -37,12 +37,33 @@ The command is a controller: it reads the configuration, picks the mode, dispatc
   is a durable boundary with rules of its own. It proposes `CONTEXT.md` glossary candidates, and the command
   asks you to confirm or prune them before any is written. A range never bootstraps.
 
+### What the pass corrects
+
+Stale text outlives a change wherever it stands, so the pass does not stop at the files your scope touched. It corrects
+text that says what the code does today.
+
+- **Over a range**, it checks every comment in the non-Markdown files the range changed. It also corrects every stale
+  doc and comment its search and its reading meet, whether or not your scope made it stale. **Over an area path**, it
+  covers the comments in that area. A full reconcile edits no comment.
+- **It rewrites comment text only**, never a code token. It leaves alone comments a tool reads, such as a lint
+  suppression or a type directive, and license headers, generated and vendored files, changelogs, dated history, and
+  test fixtures.
+- **It reports a contradiction where the text may be right and the code wrong.** A module responsibility, a rule, an
+  ADR's decision, or an invariant's statement stays as it is, and the report names `/superdev:plan`. A comment that is
+  right where the code is wrong stays too, and counts as a code defect.
+- **Corrections your scope did not cause** stand in their own list in the report. They land on the same branch in a
+  commit of their own, unless their file also holds a correction your scope caused. A squash merge folds both commits
+  into the feature.
+
+In the target architecture, the pass corrects dead paths and the Divergences table alone (**Planning a feature**).
+
 ### The reader test
 
 Every doc pass ends with a reader test, also a pass in which the writer changed nothing. The writer's report
 names the docs it changed and every doc it read and judged current, or its reason when it judged no doc
 relevant. The reader's file list holds those docs and every staged knowledge-base page whose action is not
-`delete`. On a lite run whose inline pass is still fresh, the inline pass's list takes the place of the
+`delete`. A marked target architecture joins the list too, also when the writer left it unchanged. It joins only beside
+another doc or a staged page, and on its own it starts no reader test. On a lite run whose inline pass is still fresh, the inline pass's list takes the place of the
 writer's report.
 
 The reader checks the files in three passes. The cold read looks for ambiguity, assumed context,
