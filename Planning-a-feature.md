@@ -371,8 +371,10 @@ ship, a collision stops the merge and names the number to take.
 The target architecture is the shape your repository is meant to have, in `docs/architecture.md`: its modules and
 what each is for, the direction their dependencies point, its seams, and the places where the code still differs
 from it. Plan writes and amends the file. Implement builds new and changed code toward it, and review flags code
-that contradicts it. The file opens with the frontmatter key `superdev: architecture`. A file at that path without
-that key is no target, so an architecture document you already keep there stays yours.
+that contradicts it. The file opens with the frontmatter line
+`document: target-architecture`. A file at that path without that line is no target, so an architecture document you
+already keep there stays yours. A target marked `superdev: architecture` counts as unmarked until a `/superdev:setup`
+re-run renames the marker.
 
 **When plan writes it.** Every plan states whether the feature is a **structural feature**: one that adds or
 removes a module, adds or moves a seam, or changes a dependency direction. A module is a unit of your repository
@@ -408,8 +410,10 @@ target says, what the code does today, and the slice that migrates it. Code a sl
 divergence already follows the target. The existing divergent code moves only in a slice planned for that
 migration, which also removes the row.
 
-**Who touches it.** Only plan writes the file, and the doc pass leaves it alone. The doc reader reports a module
-path, a divergence path, or an invariant id in it that no longer resolves, and names a new plan as the fix. Where
+**Who touches it.** Plan writes the file, with a few named exceptions. For example, a slice planned for a migration
+removes its row. The doc pass corrects the divergences table and paths that no longer resolve, from evidence in the
+code. It changes no module responsibility, rule, or seam. The doc reader reports what fails to resolve and divergence
+rows the code contradicts. For what the doc pass does not correct, it names a new plan as the fix. Where
 the target exists, an `AGENTS.md` links to it instead of restating module responsibilities or dependency rules.
 When two scopes amend the target in parallel, the merge keeps every added row, keeps a removed row removed, and
 asks you about a row both scopes changed.
@@ -435,6 +439,3 @@ anchor, Scope name (`fix/<scope>-repair` by default), branch, and Definition of 
 original's routing still finds a closed repair. It
 changes nothing on the original. Once the repair is wrapped up, run
 `/superdev:verify-ship` on the original, which ticks the criterion that now holds.
-
-
-
