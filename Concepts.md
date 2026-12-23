@@ -32,17 +32,21 @@ and printing a ready-to-run command to open the PR yourself.
 
 Durable technical docs live as a hierarchy of `AGENTS.md` files: a root file with project-wide rules
 and a child file per subtree that has its own durable boundary. `/superdev:plan` also records
-architecture decisions, a glossary, and path-scoped rules alongside this hierarchy.
+architecture decisions, a glossary, invariants, and the target architecture alongside this hierarchy.
 `/superdev:document` reconciles the whole hierarchy with the code as the third step of the chain that
 `/superdev:implement` starts, described on the `The command chain` page, and can also run in an **audit** mode on demand, or **bootstrap** a hierarchy from
 scratch in a repo that has none yet.
+
+The root instruction file also holds an `## Agent skills` block, which states the project's rules in full for any
+coding agent. It is the one intended copy: the documents under `docs/agents/` own the rules. Every document superdev
+writes in your repository describes its steps in plain words and names no superdev command, unless superdev itself is
+the subject.
 
 A single-source rule underpins the whole hierarchy: state a fact once, in the place that owns it, and
 point to it from everywhere else. A restated fact drifts the moment the owning place changes, and review
 is what catches two documents that state one rule differently. A handful of deterministic **drift
 assertions** in superdev's own test chain check mechanical facts only — for example, a check that every
-`references/*.md` path referenced from prose still exists, and a check that every subagent has
-model-selection guard coverage. None checks how a clause is worded.
+`references/*.md` path referenced from prose still exists. None checks how a clause is worded.
 
 A repo also names a **writing standard**, the prose style `doc-writer` applies and `doc-reader`
 verifies. See
