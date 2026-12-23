@@ -89,6 +89,22 @@ The command changes no code token and no test, never writes to a remote knowledg
 past one fix round. Without `docs/agents/documentation.md` and `docs/agents/knowledge-base.md`, it suggests
 `/superdev:setup` and stops.
 
+## Documents that name no tool
+
+A team can share a repository with people who do not run superdev. A coding agent without it follows `AGENTS.md` into
+`docs/agents/`, and it cannot run a superdev command. So every document superdev writes in your repository describes
+the step in plain words: `docs/agents/`, the `AGENTS.md` hierarchy, the root instruction file, `CONTEXT.md`, ADRs, the
+invariant register, the target architecture, and every other document there. It names neither superdev nor its
+commands, scripts, or paths. The same holds for issues and pull requests (**The command chain**).
+
+- **The exception** is a text about superdev itself, such as a defect in one of its commands or a product that connects
+  to it. A value that holds the name, such as a repository name, stays as your repository holds it.
+- **Text you already have** is reworded only in a paragraph a command edits anyway, or in a `/superdev:setup` re-run
+  you accept. An accepted ADR keeps its text.
+- **The `## Agent skills` block** of the root instruction file states each project rule in full. The documents under
+  `docs/agents/` own the rules, and the block is their copy. Every doc pass compares the two and corrects the block,
+  whatever the change touched. The doc reader does not ask to shorten the block, because the repetition is intended.
+
 ## The writing standard
 
 A repository names the prose style its doc agents write in, as a `## Writing standard` section in
@@ -199,4 +215,3 @@ published before its root stays staged as not linked. A wiki that is enabled but
 listing with "not found"; superdev then reads the repository, and treats the page as absent only when the
 repository shows an enabled internal wiki. Gitea shares the API, but superdev has not tested it against
 Gitea.
-
