@@ -243,9 +243,10 @@ passed probe leaves no file behind. `/superdev:implement`, `/superdev:plan`, `/s
 - **`/superdev:implement` and `/superdev:plan`** probe at their start.
 
 A refused probe stops the command before it claims an anchor or comments on the slice store. Some bookkeeping comes
-before the probe. `/superdev:plan` writes its pre-run lock and removes it when it stops. For a scope review or a live
-`/superdev:document` run, the run root already holds a baseline file for the after-step check. The stop quotes the refusal and names the command to run from a session
-whose working directory is the main working tree.
+before the probe. `/superdev:plan` and `/superdev:brainstorm` each write a pre-run lock first, and remove it when
+the command ends. The lock write also adds a `.superdev/` line to your `.gitignore` where that line is absent. For a
+scope review or a live `/superdev:document` run, the run root already holds a baseline file for the after-step check.
+The stop quotes the refusal and names the command to run from a session whose working directory is the main working tree.
 
 A command that probes for one branch only drops that branch instead. An ad-hoc review then delivers its whole report
 and offers no inline fix. A brainstorm drops the sketch, prototype, or off-ramp with one line, and goes on.
@@ -256,8 +257,8 @@ superdev holds few rules with hooks, because a prompt alone cannot hold them. No
 words (ADR 0334).
 
 - **The merge is one act.** A scope's pull request reaches the base branch only through `scope.js merge`. In the same
-  call it checks the consent recorded for the scope: your typed `/superdev:ship`, your yes to the ship question, carried
-  consent, or afk consent. Without one it refuses and merges nothing. It then runs the merge script your repository's
+  call it checks the consent recorded for the scope: your typed `/superdev:ship`, your yes to the ship question, your
+  approval in your own words, carried consent, or afk consent. Without one it refuses and merges nothing. It then runs the merge script your repository's
   `docs/agents/code-management.md` carries in its `## Merge` section, so your merge strategy stays in your document. The
   verb reads that script from the remote's default branch, so a repository that adds the section must land it there
   first. **Carried consent** is a consent you gave before, which still stands because the ship step that started on it
@@ -266,6 +267,10 @@ words (ADR 0334).
   Code gave them, to `scope.js consent record`. The verb writes the consent record under the run lock, and only for an
   answer or command the session's transcript shows. The hook writes nothing itself and lets every call through, even
   when it fails.
+- **An approval in your own words.** The main loop hands your whole message to `scope.js consent quote`. The verb records
+  it only where the session's transcript shows that you typed it, and stores no text of the message in the run's
+  trace. One message gives one consent, and a yes the hook recorded counts as that one. `scope.js consent withdraw`
+  ends every consent of the run except afk consent (ADR 0345).
 - **The after-step check.** The main loop runs `scope.js check baseline` before it dispatches a step agent and `scope.js
   check after` when the agent returns. The check compares your main checkout's HEAD and status, its git configuration and
   hooks, its refs, and its worktree list, and ignores what a live run's own work explains. Each difference becomes one
@@ -276,7 +281,7 @@ words (ADR 0334).
   repository at the baseline or at the check, or whose listing row has no working directory, by its name or its id, with that directory or "an unknown directory". Where none was live, the
   bullet says so. Where the session list could not be read at either moment, the bullet names that moment and why.
   The run state publishes each bullet, so the bullet words some values
-  ([The command chain](https://github.com/Bomret/superdev/wiki/The-command-chain#text-in-your-slice-store-and-pull-requests)).
+  ([The command chain](https://github.com/Bomret/superdev/wiki/The-command-chain#text-in-your-slice-store-pull-requests-and-repository)).
   A session name that holds `superdev` reads `another session`. A worktree or a session directory under `.superdev/`
   is described as part of the local run records, a worktree with its branch or its detached HEAD where the check has
   it. The line the check prints in your terminal gives the exact path and session name.
@@ -302,8 +307,9 @@ One JSON object per line. The kinds are:
 - **`step`** from the step verbs: the chain command a scope has started, blocked, or cleared. The stage names the
   last completed step, so a scope under review reads stage `merged`, step `review`.
 - **`docs-restart`** from the doc pass's one review restart claim.
-- **`consent`** from the consent hook and `scope.js consent pending`: the ship question asked and the answer or typed
-  command that grants merge consent. `scope.js merge` reads it.
+- **`consent`** from the consent hook and the `scope.js` consent and merge verbs: the ship question asked, the answer,
+  typed command, or approval in your own words that grants merge consent, a withdrawal, and the start of a merge.
+  `scope.js merge` reads it.
 
 File edits, subagent dispatches, and ledger writes other than a step are no trace record. The slice review reads the
 trace through the read-only `scope.js trace`, which takes `--slice`, `--kind`, and `--last` and prints the matching
