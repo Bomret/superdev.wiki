@@ -138,7 +138,7 @@ it decomposes. A dispatch that ends without a result falls back to plan deriving
 **At review time**, the scope review hands `final-reviewer` the anchor's title and the path to `dod.md`. It
 states its own criteria first, then opens the Definition of Done. A criterion the code already meets but the
 Definition of Done lacks is a Minor plan-coverage gap, fixed with the test that proves it. A derived criterion
-the code fails becomes a deferred finding with a triage record (**Review**).
+the code fails is a defect, and the review's fix loop fixes it (**Review**).
 
 **The ceiling note** is one advisory observation, written only when the review found nothing Critical or
 Important: one satisfied criterion, quoted, met only shallowly, with a concrete consequence. It never blocks.
@@ -236,10 +236,10 @@ or triage record.
 files, and uncommitted changes in it are not carried over. The work happens in that worktree. superdev writes no
 slice, epic, intent record, ledger, scope branch, or pull request. Brainstorm deletes only the intent
 file it created in this session. Plan deletes only its own drafts, and settles an intent it was seeded from with a
-comment saying the intent is handled inline outside superdev. A worktree that cannot be cut stops the off-ramp with
+comment saying the intent is handled directly, without a planned feature. A worktree that cannot be cut stops the off-ramp with
 git's message and leaves every intent and draft as it was.
 
-**At the end** the command prepares the worktree and runs your focused test command there, or says why it did not run.
+**At the end** the command prepares the worktree and runs the test files the work changed there, or says why it did not run.
 It offers an ad-hoc `/superdev:review` of the new branch once you have committed. Its report names the worktree, the
 branch, and the commit it was cut from. Committing, merging, and removing the worktree and branch are yours.
 
@@ -297,7 +297,7 @@ superdev files a triage record for every real defect a run meets that no slice c
 fixes, and an unrelated one it leaves for a later plan (**Review**). A defect plan itself finds goes into this
 scope when it is related to the feature, in a planned slice or one of its own, and later only when it is
 unrelated. Plan's prior-art audit reads
-the open records and offers each one that matches the intent. When you start plan with an open record's reference, its title, or the argument of the `/superdev:plan` line in its body, plan absorbs that record without the question and says so in one line. A title or plan line that more than one open record carries absorbs none of them, and plan offers each one. Each record you absorb is cited by exactly one
+the open records and offers each one that matches the intent. When you start plan with an open record's reference or its title, plan absorbs that record without the question and says so in one line. A title that more than one open record carries absorbs none of them, and plan offers each one. Each record you absorb is cited by exactly one
 criterion as `(triage <reference>)`, and the anchor lists them on an `**Absorbs:**` line. The anchor check
 (**The criteria every plan carries**) holds the line and the citations together. While the scope is open, `/superdev:status` shows the record
 as `absorbed`, and no other plan offers it. `/superdev:wrap-up` closes each absorbed record whose criterion was
@@ -313,7 +313,7 @@ label, or parent on the record: `/superdev:wrap-up` still closes it when the sco
 
 ### The slice assignee
 
-Every issue a run creates carries an assignee, because sprint boards and "assigned to me" filters key on it. The
+The epic and every slice a run creates carry an assignee, because sprint boards and "assigned to me" filters key on it. The
 assignee lives in the operator file `.superdev/info.json`, under `issue-tracker`:
 
 ```json
@@ -325,9 +325,10 @@ assignee lives in the operator file `.superdev/info.json`, under `issue-tracker`
 The identifier is store-native: a login on Forgejo or GitHub, an `accountId` on Jira. `.superdev/` is git-ignored,
 so one maintainer's identifier never reaches a shared repository. `/superdev:setup` proposes your own identity
 and records the account's display name for a person reading the file. Without the key, plan assigns the
-identity its store login resolves to, and `"assignee": "none"` creates every issue unassigned. The assignee goes
+identity its store login resolves to, and `"assignee": "none"` creates the epic and the slices unassigned. The assignee goes
 into the create call itself. A store that rejects the assignment gets one retry without it, and a store that
-silently drops it is reported once: every issue is still created. A triage record is always created unassigned.
+silently drops it is reported once: every issue is still created. A triage record and an intent record are always
+created unassigned.
 
 ## The invariant register
 
