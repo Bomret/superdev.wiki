@@ -7,8 +7,8 @@ step.
 
 superdev runs two kinds of test command. A **file run** runs named test files, through `scope.js test path <file>... --
 <command>`, and the command filters to those files by the runner's own means. The **full command** is the first
-fenced block of `docs/agents/verification.md` outside its `## Prepare command`, `## CI`, `## Complete selector`, and
-`## Test runners` sections and runs whatever your repository calls its full suite, an affected form
+fenced block of `docs/agents/verification.md` outside its `## Prepare command`, `## CI`, and `## Complete selector`
+sections and runs whatever your repository calls its full suite, an affected form
 included. Every run inside a slice's build loop and a review's fix loop is a file run. The full command runs once
 where a scope's integrated work is judged.
 
@@ -18,9 +18,10 @@ A run tests each slice where the slice is built, and takes the full-suite eviden
 run handoff and at ship.
 
 - **Each slice.** The implementer runs each increment's one test file once, through `test path <file> -- <command>`.
-  After the last commit, one file run over the test files the slice changed, `scope.js test path --since <ref> --
-  <command>`, is the final check. The verb takes the paths from git: committed and uncommitted changes plus untracked
-  files git does not ignore. A slice that changes no test file makes no final run. On a plan of three slices or fewer,
+  After the last commit, one file run over the test files the slice changed is the final check. The run first
+  lists them with `scope.js test files --since <ref>`, which takes the paths from git: committed and uncommitted changes
+  plus untracked files git does not ignore. It then names them in your runner's own form through `scope.js test path
+  --listed <ref> <file>... -- <command>`, which runs the command exactly as given. A slice that changes no test file makes no final run. On a plan of three `behavior` slices or fewer,
   the run builds each slice inline and runs its tests before it commits the slice. No slice runs the full suite, and the
   slice reviewer reads the slice's recorded runs from the run trace. Every test run, in the main session and in a subagent, runs in the background,
   and the run waits it out (**One run at a time**, below).
@@ -39,7 +40,8 @@ run handoff and at ship.
   `docs/agents/verification.md` lists named CI checks in its `## CI` section, every named check must read green
   on that exact commit, and ship runs nothing locally. Otherwise ship reuses the green record the handoff or an earlier
   run wrote where the record or a carry covers the head, runs the full command on that head where none does, and a red
-  result merges nothing.
+  result merges nothing. There is one exception. Where the full run failed in exactly one test file, superdev files a
+  triage record quoting the failure and reruns that file alone, once. A clean pass counts the head as green.
 
 A slice that meets a failing test it did not cause names it and fixes nothing. The review's fix loop repairs
 it. A merge or pull you make yourself, outside a superdev run, runs no test command.
@@ -54,7 +56,7 @@ runs, and a call that finds none free waits.
 
 - **Where you meet it.** A waiting call prints one line on stderr, such as `test: waiting for a test slot; held by
   test in <tree> (pid <pid>), record <path>`, naming the run it waits on and the file that records it.
-- **What the wait changes.** Nothing a run records: its duration, tree state, outcome, and exit status read as they
+- **What the wait changes.** Nothing a run records: its duration, tree state, and outcome read as they
   would with no wait.
 - **A run that died.** Its slot frees on its own: a record whose process is gone, one whose process id now belongs
   to a different process, or one from before a reboot, is taken over by the next waiter. On macOS and Linux, a test command that outlives its superdev process keeps the slot until
@@ -73,22 +75,14 @@ runs, and a call that finds none free waits.
 
 Every `scope.js test` run line records a hash of the working tree: tracked, untracked, and Markdown files count,
 ignored files do not. When the latest run of the same command over the same test files at the same tree hash passed,
-`scope.js test` runs nothing. It prints the run it matched, writes a pass line marked as reused, and exits 0, so every
-reader of the run trace reads the reuse as the pass it is.
+`scope.js test` runs nothing. It prints the run it matched, writes an ordinary pass line with a duration of 0, and exits
+0, so every reader of the run trace reads the reuse as the pass it is.
 
 - **A rerun after a red result still runs.** A later failing run of those files, or a later failing full run, lets the
   run go ahead.
 - **What stays outside the key.** Ignored files such as `node_modules` and `.env`, and the environment, are no part of
   it. A dependency reinstall or an environment change with no tracked change reuses an earlier pass.
 - **A timing run never reuses.** Its caller reads the command's own output and duration.
-
-### The test guard
-
-Inside a scope's checkouts, a run reaches the run trace only through `scope.js`. A hook, `test-guard`, denies a Bash
-call there that holds a test runner listed in `docs/agents/verification.md`'s `## Test runners` section and no
-`scope.js`. The denial names the form that passes: `scope.js test path <file>... -- <command>`. A line that only
-mentions a runner is denied too, so search with the Grep tool and read with the Read tool. A repository with no
-`## Test runners` section is never denied, and a call outside a scope's checkouts is never judged.
 
 ### A failing run's output tail
 
@@ -105,8 +99,9 @@ Many repositories already run the whole suite in CI on every pull request. A loc
 blocks the session, and cannot reach services, secrets, or platforms the machine lacks. Record the checks that
 together run the whole suite in a `## CI` section of `docs/agents/verification.md`, one name per list item in a
 backtick span, or `none`. `/superdev:setup` proposes the names the code host reports. A check you do not list
-counts for nothing, so a CI that runs only part of the suite records `none`. With named checks no scope makes a full
-run locally, the run handoff's included.
+counts for nothing, so a CI that runs only part of the suite records `none`. With named checks, neither the run
+handoff nor ship runs the full command locally. A review fix cycle still makes one full run when it closes a failed
+named check.
 
 With named checks, ship reads the check status for the head it merges, through the code-host document's
 `## Check status` read script, and `scope.js ci` judges it. Every named check green merges. While a check is
@@ -126,17 +121,18 @@ review to cover those commits: `/superdev:document` runs no test command.
 
 A green result recorded on an earlier commit also covers the current tip. The earlier commit must be an ancestor of
 the tip, the run trace must back it, and `docs/agents/verification.md` must keep its run configuration: the full
-command, the selector's command, the prepare command, the test paths, and the test runners. An edit to its prose or
+command, the selector's command and listed files, the prepare command, and the test paths. An edit to its prose or
 its timing command keeps the carry. The changes since take the first rung that fits:
 
 1. **Markdown only.** Every changed file ends in `.md`, counting deleted files and both names of a renamed one, and
    none is a test path (`.MD`, `.mdx`, and `.markdown` do not qualify). The carry needs no run.
 2. **Markdown and test files a file run already named.** Every other changed file is a test-path file that exists at
-   the tip and that an earlier file run named itself. The carry needs a passing file run of the changed test files at
+   the tip and that an earlier file run named itself. A `--listed` run names no file, so a helper it listed never
+   qualifies. The carry needs a passing file run of the changed test files at
    the tip, on a clean tree.
 3. **Any other change.** The carry needs your repository's `## Complete selector`, a command with `{paths}`, and a
    passing run of it over the changed paths at the tip, each path named itself. A repository with no declaration, a
-   changed selector file, or a changed `verification.md` runs the full command instead.
+   changed selector file, or a changed run configuration runs the full command instead.
 
 No test run recorded at the tip may have failed, and the latest one, if any, does not read `unknown`. A doc pass
 that touches anything else, such as a code comment, takes a rung of its own. Where no rung covers the tip, ship runs
@@ -178,7 +174,7 @@ hold on either tier.
 **Review looks for two smells.** The review checklist carries **Redundant test coverage**, a new test
 re-proving a case an existing test covers, with the covering test named, and **Overweight fixture**, a test
 standing up a heavier fixture than its behavior needs, with the lighter form named. A plan of more than three
-slices applies the lens per slice and again at the scope review. A plan of three or fewer applies it once, at
+`behavior` slices applies the lens per slice and again at the scope review. A plan of three or fewer applies it once, at
 the scope review.
 
 **The test audit covers the suite you already have.** The two smells stop new bloat. For a suite that is
@@ -205,11 +201,9 @@ Everything a run's tests read comes from `docs/agents/verification.md` and the o
   `go.sum`, `packages.lock.json`, and the other common ones) is never a test path, wherever it sits and
   whatever `## Test paths` says.
 - **Test paths.** The `## Test paths` list classifies a file as a test, which decides the carry rungs above.
-- **Test runners.** The `## Test runners` list names the runner texts your tests run under, such as `node --test`.
-  The test guard reads it. `/superdev:setup` pre-fills it from your configured commands.
 - **Test slots.** `verification.testSlots` of `.superdev/info.json` sets how many runs of the repository may
   run at once on this machine, a whole number from 1 to 64, 1 when unset. `/superdev:setup` asks for it. More than
   one slot lets runs clash on fixed ports, databases, or containers they share again.
-- **Markdown your suite reads.** A Markdown file your suite reads or executes, such as a README run as a
-  doctest, is covered only when it matches `## Test paths`. A change to one after the review carries with no
-  run.
+- **Markdown your suite reads.** List a Markdown file your suite reads or executes, such as a README run as a
+  doctest, under `## Test paths`. A change to an unlisted one after the review carries with no run, so no test sees
+  it.
