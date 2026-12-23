@@ -27,7 +27,13 @@ Claude Code provides `node` for the hooks. The chosen backends need their own CL
 - **Toolchain.** Detected rather than asked. The next section describes the scan. Written to `docs/agents/toolchain.md`.
 - **Deployment.** One posture for the whole repository: `none`, `manual`, or `auto`. Setup proposes `manual` and never proposes `auto`. Under `manual` or `auto` it offers the deploy scripts it found as candidate targets. For each confirmed target it asks the name, the deploy command, and a read-only way to verify it. Written to `docs/agents/deployment.md`. **Guide: Deploy after the merge** covers what reads it.
 
-Setup shows a draft of every document before writing. It adds an `## Agent skills` block to whichever of `CLAUDE.md` or `AGENTS.md` exists, and asks which to create when neither does. When it found no `AGENTS.md` hierarchy, it points at `/superdev:document`, whose bootstrap mode seeds one from the code.
+Setup shows a draft of every document and of the `## Agent skills` block before writing. The block states the
+project's rules in full, one section per topic, and names the document each rule comes from. A coding agent that reads
+only the root instruction file can work from it. The documents under `docs/agents/` own every rule, and the block is a
+copy that setup and the doc pass correct from them. The block goes into `AGENTS.md`, or into `CLAUDE.md` or
+`.claude/CLAUDE.md` where that file is the only one, and setup asks which to create when neither exists. Where Claude
+Code reads a Claude file that does not import the `AGENTS.md` holding the block, setup offers to add the import line.
+The documents and the block name no superdev command, script, or path (**Documentation and knowledge base**). When it found no `AGENTS.md` hierarchy, it points at `/superdev:document`, whose bootstrap mode seeds one from the code.
 
 One trust boundary applies: `/superdev:implement` executes slice specifications from the store as build instructions. Keep write access to the tracker, or to the type label, restricted to trusted authors.
 
@@ -69,15 +75,34 @@ A repository configured before this file existed carries an `Assignee:` bullet i
 
 ## Re-run setup
 
-A plain re-run on a configured repository reconciles each document with its seed, the plugin's template for that backend. A seed gap is a seed section the document lacks, or a seed rule a matched section lacks or contradicts. A newer release reaches your documents this way. Setup offers each gap on its own, with the document's text beside the seed's, and three choices:
+A plain re-run on a configured repository reconciles each document with its seed, the plugin's template for that
+backend. A seed gap is a seed section the document lacks, or a seed rule a matched section lacks or contradicts. A
+newer release reaches your documents this way. Setup offers each gap on its own, with the document's text beside the
+seed's, and three choices:
 
 - **Apply.** The section or rule goes in at its seed position. Every other section keeps your text.
 - **Record as a seed deviation.** Setup asks for your reason and writes a dated bullet into the document's `## Seed deviations` section. The gap is never offered again.
 - **Leave for later.** Nothing is written, and the gap is offered next time.
 
+A re-run also offers these changes, each with the same three choices:
+
+- **Tool names.** The changes that only replace a superdev command, script, or path with plain words come as one diff
+  per file, before that file's gaps. A rule that differs in more than such a name is a gap of its own.
+- **Moved rules.** A rule your store document still states in full, although superdev's shared contract states it,
+  is offered for removal on its own. Record a deviation to keep your wording.
+- **The Agent skills block.** After the documents, setup offers each part of the block that disagrees with them, lacks
+  a statement, or holds a tool name. On a block in a Claude file beside an `AGENTS.md` that holds none, setup offers to
+  move it into `AGENTS.md`. Where each of the two files holds a block, it offers to merge them. Where the block stands in
+  `AGENTS.md` and your Claude file does not import it, setup offers to add the import line.
+- **The target-architecture marker.** A `docs/architecture.md` marked `superdev: architecture` gets the marker
+  `document: target-architecture`. Until then the file counts as no target.
+
+Commit the result together, and check that everyone who runs superdev on the repository has a release that knows the
+reworded documents. An older release looks for calls in them that they no longer state.
+
 Nothing is written for a gap without your choice. A deviation bullet that names no rule in the current seed is a stale deviation, offered with **Drop** or **Keep**. A backend switch writes the new seed fresh. `toolchain.md` keeps the reconcile rule above. The knowledge base's `## Commands` section shows the delta and keeps your template for each verb unless you replace it.
 
-`/superdev:setup check` runs the same comparison read-only. It reports each document as absent, present and consistent, or present and drifted. Drift is a fact the repository no longer supports: a command the manifest no longer defines, or a recorded remote that no longer matches `git remote -v`. The report lists the seed gaps and names the plugin version it compared against. It writes nothing and queries no remote.
+`/superdev:setup check` runs the same comparison read-only. It reports each document as absent, present and consistent, or present and drifted. Drift is a fact the repository no longer supports: a command the manifest no longer defines, or a recorded remote that no longer matches `git remote -v`. The report lists the seed gaps and names the plugin version it compared against. It also judges the `## Agent skills` block part by part against the documents, and names each tool name left in the block and under `docs/agents/`. It writes nothing and queries no remote.
 
 ## Upgrade
 
@@ -92,4 +117,3 @@ superdev is a third-party marketplace, so auto-update is off by default. The man
 ```
 
 Refreshing the catalog alone upgrades nothing. For a hands-off setup, open `/plugin`, then **Marketplaces**, then `superdev`, then **Enable auto-update**. A `SessionStart` hook prints a one-line notice when a newer version is published. It checks at most once a day and stays silent offline. After an upgrade, re-run `/superdev:setup` to see the seed gaps the new release added.
-
