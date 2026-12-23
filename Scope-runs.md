@@ -1,8 +1,9 @@
 
 A **scope run** is one feature on its way from plan to wrap-up. It lives on one scope branch, works in
 checkouts of its own, and keeps its state in a run root in the repository's main working tree. This page covers the branch
-and its worktrees, how a run starts on the current base, the run lock, who holds a feature, waiting on an outside issue, one feature across
-repositories, the run state the anchor mirrors, the guards, the run trace, and when a run root is removed.
+and its worktrees, how a run starts on the current base, and the run lock. It also covers who holds a feature, waiting
+on an outside issue, one feature across repositories, and the run state the anchor mirrors. Further sections cover write
+access, the guards, the run trace, run root removal, and abandoning a run.
 
 ## The scope branch and its worktrees
 
@@ -195,13 +196,17 @@ are.
 A run keeps its state in a **ledger**, `ledger.md` in the git-ignored run root `.superdev/scopes/<scope>/`. The
 scope anchor, the issue that roots the feature, carries a published **snapshot** of that ledger in a `## Run state`
 section: the stage, the scope branch, every slice's status, and any degraded pass, unresolved defect, or deferred
-finding. The section is rewritten after each ledger write it shows, so it is never more than one write behind. It is
-machine-owned: keep your own notes outside it.
+finding.
+
+A command that wrote to the ledger publishes the section once, as its last act. The section can thus lag the
+ledger while the command runs. `/superdev:implement` publishes twice: right after it sets the stage to `implementing`,
+and as its last act. `/superdev:plan` publishes only when it pushed a prototype branch. The section is machine-owned:
+keep your own notes outside it.
 
 **The ledger stays in charge.** Every decision reads the local ledger. A publish that fails leaves the run running,
 and nothing retries or blocks. A write sends the new body only when every step succeeded and the body is not empty,
-so a failed write never blanks the issue description. A run offline stays a run, and the snapshot can lag by one
-stage.
+so a failed write never blanks the issue description. A run offline stays a run, and the section then stays behind the
+ledger until a later publish succeeds.
 
 **Resuming on another machine.** Clone the repository and run `/superdev:implement <anchor reference>`. The run finds no
 local ledger and a `## Run state` section whose stage is neither `shipped` nor `closed`, rebuilds the run root from
@@ -218,20 +223,24 @@ cannot hold the section's markup. The Definition-of-Done checklist is ticked on 
 
 Every run root, scopetree, slicetree, design sketch, and staged knowledge-base page lives under the repository's main
 working tree. A Claude desktop session isolated in its own git worktree cannot edit files there. So a command makes one
-write probe before its first such write: it writes a small file directly under `.superdev/` and removes it again. A
+write probe: it writes a small file directly under `.superdev/` and removes it again. A
 passed probe leaves no file behind. `/superdev:implement`, `/superdev:plan`, `/superdev:brainstorm`,
 `/superdev:document`, and `/superdev:review` probe this way:
 
 - **A scope review** probes at its start.
 - **An ad-hoc review** probes before its inline-fix question.
-- **`/superdev:document`** probes at its start, on a live run or with pages to stage.
+- **`/superdev:document`** probes at its start, on a live run or when the knowledge base is a remote backend. The
+  documentation pass that `/superdev:sweep` starts makes no probe.
 - **`/superdev:brainstorm`** probes when it picks a branch that writes there: a design sketch, a prototype, or the inline
   off-ramp.
 - **`/superdev:implement` and `/superdev:plan`** probe at their start.
 
-A refused probe stops the command before it writes anything, claims an anchor, or comments on the slice store. The stop
-quotes the refusal and names the command to run from a session whose working directory is the main working tree. A
-command that writes there only on a branch drops that branch instead. An ad-hoc review then delivers its whole report
+A refused probe stops the command before it claims an anchor or comments on the slice store. Some bookkeeping comes
+before the probe. `/superdev:plan` writes its pre-run lock and removes it when it stops. For a scope review or a live
+`/superdev:document` run, the run root already holds a baseline file for the after-step check. The stop quotes the refusal and names the command to run from a session
+whose working directory is the main working tree.
+
+A command that probes for one branch only drops that branch instead. An ad-hoc review then delivers its whole report
 and offers no inline fix. A brainstorm drops the sketch, prototype, or off-ramp with one line, and goes on.
 
 ## What the guards check
@@ -301,15 +310,22 @@ Each run has its own trace: a new run under a Scope name whose earlier run is cl
 The run root holds the ledger, `dod.md`, the trace, and the reports, the post-mortem trail of the run. A `Stop` hook,
 `scope-prune`, deletes it only when every condition holds:
 
-- The scope branch is **merged into the current branch, or gone**.
+- The branch checked out in your main working tree **already holds the scope branch's content**, or the scope branch is
+  **gone**.
 - The run root has sat untouched for **7 days or more**.
 - The ledger's stage reads **`closed`**, which `/superdev:wrap-up` writes. A `shipped` run is never removed.
 - No scopetree or slicetree remains under it.
 
 A squash merge makes no commit of the branch an ancestor of the base, so `git branch --merged` never lists a
-squash-merged branch. A host that squash-merges usually deletes the branch, and that deletion is the merge's only
-local trace, so a gone branch counts as merged. Absence is read only from refs the repository already holds, local
-and remote-tracking together, so an unfetched repository never prunes on stale information.
+squash-merged branch. So `scope-prune` compares content. Here the base is the branch your main working tree has checked
+out. It holds the scope branch's content when merging that branch would change nothing. When that merge conflicts, the
+hook searches the base's history for the branch's changes. A git older than 2.38 cannot compare content, so there
+`git branch --merged` decides.
+
+A gone branch counts as merged. Absence is read only from refs the repository already holds, local and remote-tracking
+together, so an unfetched repository never prunes on stale information. Before it removes the run root, the hook deletes
+the branch the ledger names: the local ref and each remote-tracking ref. It deletes nothing on the code host. When a
+delete fails, for example on a checked-out branch, the run root stays.
 
 When the branch is not contained, `scope-prune` writes a `not-contained` file into the run root. The file names the
 base commit and the branch commit that the check tested. While both commits stay the same, a later `Stop` skips the
@@ -318,7 +334,9 @@ count toward the seven days, and a gone branch still removes the run root.
 
 `/superdev:abandon` removes a run root earlier than this hook does ([Abandoning a run](https://github.com/Bomret/superdev/wiki/Scope-runs#abandoning-a-run)).
 
-`/superdev:status` collapses a `shipped` or `closed` scope to one line. To keep a run root past the seven days, copy
+In the run-progress report of `/superdev:status`, a `shipped` scope has a row with its stage and no slice counts. A
+`closed` scope has no row there. For both scopes, the report still lists records such as degraded passes, deferred findings, and
+staged pages. To keep a run root past the seven days, copy
 it elsewhere first.
 
 ## Abandoning a run
@@ -327,7 +345,7 @@ it elsewhere first.
 
 - **The inventory.** The command resolves the target and prints everything it owns locally: the worktrees, the slice and scope branches, the run-state ref, drafts, staged pages, and the run root. Each item that would lose work carries a mark, such as uncommitted changes or commits no other branch holds. A read that fails or times out is marked unknown and never reads as safe.
 - **One question.** You confirm the whole inventory once. A branch deletes whether or not the base contains it, so that question is the only guard.
-- **The teardown.** The command closes the pull request unmerged, closes this repository's open slices and any intent record as abandoned, then closes the scope anchor too. On a shared anchor, which several repositories' runs use, it closes no anchor: it notes each of this repository's own Definition-of-Done lines as abandoned and leaves the anchor open. It then deletes the items in the inventory. A remote branch that moved since the inventory keeps its commits. A rerun finishes what an earlier run left, because the run root stays while any item remains. A feature whose `Blocked by feature` line names the abandoned anchor stays waiting: the inventory lists it, and it waits until you edit that line.
+- **The teardown.** For an intent record, the command closes that record as abandoned. For a local intent file, it deletes the file. For a run, it closes the pull request unmerged, then closes this repository's open slices and the scope anchor as abandoned. Each intent record the run was planned from gets a comment, and so does each record the plan absorbed. The command closes neither kind for a run. On a shared anchor, which several repositories' runs use, it closes no anchor: it notes each of this repository's own Definition-of-Done lines as abandoned and leaves the anchor open. It then deletes the items in the inventory. A remote branch that moved since the inventory keeps its commits. A rerun finishes what an earlier run left, because the run root stays while any item remains. A feature whose `Blocked by feature` line names the abandoned anchor stays waiting: the inventory lists it, and it waits until you edit that line.
 - **A run in use.** A live run lock makes the command stop: a lock with no holder younger than an hour, or a lock whose holder session is listed by `claude agents --json`, however old (*The run lock* names the rule). A lock held by your own session never stops it, and a lock whose holder is gone no longer does.
 
 Run it from your main checkout, because the teardown removes the run's worktrees.
