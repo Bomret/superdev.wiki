@@ -20,7 +20,7 @@ the fix cycle's range.
 - **The base.** At every stage before `shipped`, `submitted` included, it first merges the remote base tip into the scope branch when the branch lacks it, so the review judges the code that will land. A merge that resolved a conflict gets a `final-reviewer` re-review of its conflict resolution plus its reach, never of the whole range, and neither the merge nor that re-review counts toward the fix cap. Review pushes nothing: at `submitted` the merged tip stays local until `/superdev:ship` pushes it (**The command chain**). At `shipped` and `closed` it merges nothing.
 - **The reviewer.** It dispatches `final-reviewer` with the anchor's title and the path to `dod.md`. The
   reviewer derives acceptance criteria from the title before it reads the plan's (**Planning a feature**),
-  returns a verdict for every criterion (holds, broken, ceiling, or doc pass), and reviews the code
+  returns a verdict for every criterion (holds, broken, ceiling, accepted, or doc pass), and reviews the code
   adversarially for correctness, consistency, whole-scope brevity, security, and performance, through the
   review checklist's named lenses.
 - **The over-engineering pass.** `simplicity-reviewer` runs on the entry review, except on a full-tier scope
@@ -139,9 +139,8 @@ implementer, a warm cycle, under the same 3-cycle cap. Every cycle's re-review, 
 continues the same `final-reviewer` and reads the cycle's commits plus their **reach**: each file that cites a
 changed file, section heading, concept label, or symbol, read at the enclosing concept. It re-judges the criteria
 those touch, and every other criterion keeps its verdict. A fresh reviewer reads the whole range only when that
-resume fails. This trades the second fresh read of the whole scope for speed: a re-review takes about 36 s
-instead of about 163 s, and a defect only a fresh second read would find reaches ship or the pull request
-instead (ADR 0273). The one question an attended review asks comes before its first fix dispatch, once per
+resume fails. This trades a second fresh read of the whole scope for speed: a defect only that read would
+find reaches ship or the pull request instead (ADR 0273). The one question an attended review asks comes before its first fix dispatch, once per
 broken Definition-of-Done criterion: fix it, or accept it as unmet with your reason. An accepted criterion
 carries an `accepted:` note with that reason and leaves the fix list. You can also confirm that the criterion holds, with
 your own observation. It then carries a `met:` note and leaves the fix list too. An unattended review never
@@ -195,24 +194,36 @@ continues the same reviewer, which then reads only what that round changed.
 
 ### On an ad-hoc review
 
-A few-line fix should not cost a whole scope. When every condition holds, an ad-hoc review asks one question:
-fix the Minors inline, or leave them.
+A small fix should not cost a whole scope. When every condition holds, an ad-hoc review asks one question:
+fix every finding inline, or leave them.
 
-- The review runs attended, without `--chained` or `--unattended`.
-- No Critical or Important finding stands, and the run of the changed test files did not fail.
-- At least one Minor finding stands, a warranted cut included.
+- The review runs attended, without `--chained`, `--unattended`, or `--conducted`.
+- The run of the changed test files did not fail.
+- At least one finding stands, a warranted cut included.
+- The fix of each Critical and each Important finding is small work by the four conditions of **Planning a feature** →
+  *Leaving superdev for small work*. One that fails a condition means no offer, and the review names `/superdev:plan`.
 - The subject ends at a commit. Uncommitted changes get no offer.
 - No `review-fix/` branch exists yet for the reviewed commit.
+- The session can write under the main working tree (**Scope runs** → *A session that cannot write under the main
+  working tree*).
 
 A yes never touches your checkout. The review cuts a branch `review-fix/<short SHA>` from the reviewed commit
 into a fix worktree under the main working tree's `.superdev/review-fixes/`, runs the prepare command there, and
-dispatches one implementer to fix the whole list. One run covers the test files the fix changed, and the review's
-own `final-reviewer` re-reviews only the fix's commits. That is the only cycle.
+dispatches one implementer to fix the whole list. A finding that names failing behavior gets a failing test first. One
+run then covers the fix. It is your repository's complete selector where a fix repairs a defect or changes behavior and
+the selector is usable. Otherwise the changed test files run. A repository with no test command records that no test
+ran. The review judges the four conditions again on the fix's diff, and its own `final-reviewer` re-reviews only
+the fix's commits. That is the only cycle.
+
+A failed run or a broken condition skips the re-review, and the fix is not reported as done. A failure that the
+reviewed commit already had is named and does not count.
 
 The report names the branch, its commits, the test result, and what the re-review still lists, and how to bring
-it in: `git merge review-fix/<short SHA>`, or a cherry-pick. The review merges, pushes, and opens nothing. It
-removes a clean fix worktree, keeps a dirty one and names it, and keeps the branch. A Critical or Important
-finding on an ad-hoc review, before or after the fix, names `/superdev:plan`.
+a completed fix in: `git merge -m "<message>" review-fix/<short SHA>` with your own message, or a cherry-pick. The review
+merges, pushes, and opens nothing.
+It removes a clean fix worktree, keeps a dirty one and names it, and keeps the branch. A fix that stops before it commits
+anything leaves no branch behind, unless its worktree is dirty. Whatever the fix leaves open goes to
+`/superdev:plan`, which takes the kept branch as its starting point.
 
 ## The models behind each dispatch
 
@@ -312,9 +323,18 @@ A run records two kinds of trouble. `**Degraded:**` says how much of the chain a
 or a pass that could not reach what it needed. `**Unresolved:**` says whether the branch is sound: a defect the
 run found in your code and left standing.
 
-A command writes an unresolved entry where the run gives up, never where the defect first appears: the fix loop
-reaches its cap with a blocking finding, or an unattended run blocks at the cap. A defect found and then fixed leaves no trace. `/superdev:status` shows the entry as an `unresolved:`
-line.
+A command writes an unresolved entry where the run gives up, never where the defect first appears. These are the
+cases:
+
+- The review's fix loop reaches its cap with a blocking finding, attended, unattended, or conducted. A related defect
+  still standing there becomes such an entry too.
+- The anchor's Definition of Done check refuses before the scope is shipped.
+- The documentation pass unticks a criterion its own change broke, or leaves a `docs` criterion unmet.
+- A review fix cycle lands commits after the documentation pass of a `documented` or `submitted` scope. Each `docs`
+  criterion it unticks gets an entry.
+- A related defect belongs to a sibling repository that has no live run (**Defects related to the scope**).
+
+A defect found and then fixed leaves no trace. `/superdev:status` shows the entry as an `unresolved:` line.
 
 ```markdown
 **Stage:** reviewed
