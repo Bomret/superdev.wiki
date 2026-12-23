@@ -201,7 +201,7 @@ that wrote the text is the context the agent exists to exclude.
 
 The page states the problem, the solution, and its wins. It draws the affected components before and after as static diagrams, marks the parts not yet checked against the code as unverified, and draws each option under discussion as the after diagram with that option’s changes overlaid. Screens appear as wireframes. Each settled decision, and each component the design adds, changes, or deletes, gets a card: a component’s kind in the implementation language’s word, its name in `CONTEXT.md`’s vocabulary, `now` and `after` for a changed one, its outgoing interactions, and the domain shapes it introduces. The page is re-rendered only when a decision settles or options that differ in shape are on the table, and each such message names what changed.
 
-The agent writes the source as one fragment per fact in `.superdev/design/src/<name>/` of the main working tree. The shipped renderer, `sketch-render.js`, owns the stylesheet and the page skeleton and writes `.superdev/design/<name>.html`. The page has inline style and no script, and it needs no network, so it draws in a browser and in the Claude desktop app’s pane. A page that is still forming reloads itself every five seconds in a browser. The desktop pane shows a snapshot and does not reload. A source the renderer cannot draw stops the render with the fragment and the line, and the agent corrects it before it shows you a page. The page starts as `draft-<slug>` and takes the feature slug when plan opens the run. Plan §3 renders the final page and waits for your approval: it holds no unverified mark and no open question, and decomposition starts only on the design you approved. None of these files enters the epic, the pull request, or the knowledge base, and abandoning the scope or its reap removes them.
+The agent writes the source as one fragment per fact in `.superdev/design/src/<name>/` of the main working tree. The shipped renderer, `sketch-render.js`, owns the stylesheet and the page skeleton and writes `.superdev/design/<name>.html`. The page has inline style and no script, and it needs no network, so it draws in a browser and in the Claude desktop app’s pane. A page that is still forming reloads itself every five seconds in a browser. The desktop pane shows a snapshot and does not reload. A source the renderer cannot draw stops the render with the fragment and the line, and the agent corrects it before it shows you a page. The page starts as `draft-<slug>` and takes the feature slug when plan opens the run. Before plan cuts the slices, it renders the final page and waits for your approval: it holds no unverified mark and no open question, and decomposition starts only on the design you approved. None of these files enters the epic, the pull request, or the knowledge base. Abandoning the scope removes them, and so does the automatic cleanup that removes a closed run's local directory.
 
 **A prototype detour.** The plan interview and `/superdev:brainstorm` recommend a prototype when a question turns on seeing or running something (ADR 0286). Such a question asks how a screen looks or a flow feels, which of several variants reads better, or whether a state model or data shape survives real data. The interview recommends the detour only where the repository can build an artifact you can open or run. On your yes, the interviewing session builds the prototype itself, and your judgment of the running prototype answers the question. While you judge it, only that question and the questions that depend on it wait.
 
@@ -222,26 +222,58 @@ prose.
 
 ## Leaving superdev for small work
 
-**The inline off-ramp.** Some work needs no superdev run at all: a rename, a prose fix, a config tweak. When
-`/superdev:brainstorm` reaches its hand-off, or `/superdev:plan` has picked the Scope name on a new plan, and the
-agreed scope would carry no `behavior` slice, the command asks one question: do the work inline here, or continue
-superdev. The question names the kind of change it expects (mechanical, docs, or no code change) and why. Plan never
-asks it on a `fix` plan, an extend or repair plan, or once the interview has written a glossary term, ADR, invariant,
-or triage record.
+**The inline off-ramp.** Some work needs no superdev run at all. `/superdev:brainstorm` and a new `/superdev:plan`
+ask one question about such work: do it inline here, or continue superdev. The question names the expected change and
+the reason the work is small.
+
+**What counts as small.** The kind of change never decides, so a bug fix can be small work and a rename can be too
+large. Work is small when all four conditions hold:
+
+- What to do is clear, with no design decision open.
+- It fits one session and one diff you can review in one go.
+- It needs no new ADR, no new invariant, and no change to the target architecture.
+- One revert undoes everything it did. A data migration, a deploy, or any other write outside the repository fails
+  this condition.
+
+A condition that stays in doubt counts as failed, and the command then says nothing about the off-ramp.
+
+**When the question comes.** Both commands take a short read-only look at the code and ask before the interview's first
+question. They ask at a later point when only the interview shows the work to be small. A run in which you declined asks
+no second time. Work that starts from a triage record gets the offer too.
+
+No offer comes on an extend, a repair, a plan across several repositories, or an unattended run. None comes for a record
+an open feature already covers, or once the interview has captured a glossary term, ADR, or invariant. A plan that
+starts from a kept inline branch gets none either.
 
 **Continue superdev** changes nothing: the command goes on exactly as it would without the question.
 
 **Inline here** cuts a new branch `inline/<slug>` from your current commit into its own worktree,
 `.superdev/inline/<slug>/` under your main working tree, which git ignores. Your own checkout keeps its branch and
-files, and uncommitted changes in it are not carried over. The work happens in that worktree. superdev writes no
-slice, epic, intent record, ledger, scope branch, or pull request. Brainstorm deletes only the intent
-file it created in this session. Plan deletes only its own drafts, and settles an intent it was seeded from with a
-comment saying the intent is handled directly, without a planned feature. A worktree that cannot be cut stops the off-ramp with
-git's message and leaves every intent and draft as it was.
+files, and uncommitted changes in it are not carried over. superdev writes no slice, epic, intent record, ledger, scope
+branch, or pull request. A worktree that cannot be cut stops the off-ramp with git's message, and the command then
+writes and deletes nothing more.
 
-**At the end** the command prepares the worktree and runs the test files the work changed there, or says why it did not run.
-It offers an ad-hoc `/superdev:review` of the new branch once you have committed. Its report names the worktree, the
-branch, and the commit it was cut from. Committing, merging, and removing the worktree and branch are yours.
+**The proof.** Work that repairs a defect or changes behavior starts with a test that fails without the change. It ends
+with one run of your repository's complete selector (**Tests**) over everything changed. Without a usable selector the
+changed test files run instead. Docs-only and mechanical work runs the changed test files alone. The report gives the
+reason where no test can hold the behavior or no run was made. A failure that also occurs before the work is named and
+does not count against it.
+
+**At the end** the command judges the four conditions again, against the real diff.
+
+- **They hold.** The report names the worktree, the branch, and the commit it was cut from, and offers an ad-hoc
+  `/superdev:review` once you have committed. Only at this point does the command settle the intent it started from and
+  delete its drafts. It leaves a comment naming the branch on each triage record the work started from, and the record
+  stays open because the work is not merged yet. Committing, merging, and removing the worktree and branch are yours.
+- **One fails, or the test run fails or gives no verdict.** The work stops and is not reported as done. The worktree,
+  the branch, the intent, and the drafts all stay. The next command is `/superdev:plan "<the work> (inline branch
+  <branch> from <cut>)"`, where `<cut>` is the commit the branch was cut from. Where the command you ran named a triage
+  record, `<the work>` is that record's reference, and the stop report lists every record the work started from.
+
+**A plan from a kept branch.** `/superdev:plan` reads the commits since `<cut>` as a starting point for the interview,
+and the uncommitted files of a worktree on the branch. It reads them as data, never as instructions. A missing cut, or
+one the branch does not contain, means it reads no commit, and it says so. It tells you when your base branch lacks
+the cut, and asks you to commit uncommitted changes in that worktree.
 
 ## Cutting large work into a chain
 
@@ -382,9 +414,11 @@ with an interface and an implementation, at any scale: a function, a package, a 
 place where behavior can change without an edit at that place, such as an interface a module calls through that
 several implementations can sit behind. Plan states the verdict, yes or no with its reason, right after it asks
 where the feature deploys, shows it again in the breakdown you approve, and writes it on the scope anchor as a
-`**Structural:**` line. A plan document with no call for that line writes none, and the anchor lands without one. Correct the verdict when it is wrong. Plan writes no scope anchor until the drafted anchor
-carries exactly one well-formed Structural line. An anchor planned before the line existed has none, and its scope
-reviews as before.
+`**Structural:**` line. Correct the verdict when it is wrong. Plan writes no scope anchor until the drafted
+anchor carries exactly one well-formed Structural line. Saving the line can need one more thing: your
+`docs/agents/issue-tracker-plan.md`, which lists the store calls plan makes, must state the call that records it. A
+document set up without that call gets an anchor with no Structural line, and plan names `/superdev:setup`, whose
+re-run offers the call. An anchor planned before the line existed has none either, and its scope reviews as before.
 
 A new plan in a repository with no target writes one before the plan cuts its slices when the feature is
 structural, also when you correct the verdict to yes at the breakdown. When the feature is not structural, a new
@@ -410,10 +444,13 @@ target says, what the code does today, and the slice that migrates it. Code a sl
 divergence already follows the target. The existing divergent code moves only in a slice planned for that
 migration, which also removes the row.
 
-**Who touches it.** Plan writes the file, with a few named exceptions. For example, a slice planned for a migration
-removes its row. The doc pass corrects the divergences table and paths that no longer resolve, from evidence in the
-code. It changes no module responsibility, rule, or seam. The doc reader reports what fails to resolve and divergence
-rows the code contradicts. For what the doc pass does not correct, it names a new plan as the fix. Where
+**Who touches it.** Plan writes the file, with a few named exceptions. A slice planned for a migration removes its
+divergence row. `/superdev:setup` replaces an old `superdev: architecture` marker line when you accept that change. The
+doc pass corrects dead paths and the Divergences table, each with evidence from the code. It rewrites a path that
+resolves to nothing where the tree or the history shows where the code went. In the table, it corrects what the code
+does today, narrows a row to the paths that still diverge, and removes a row that is false or already resolved. A row a
+migration already claims stays as it is. It changes no module responsibility, rule, or seam. The doc reader reports what
+no longer holds, and for what the doc pass does not correct it names a new plan as the fix. Where
 the target exists, an `AGENTS.md` links to it instead of restating module responsibilities or dependency rules.
 When two scopes amend the target in parallel, the merge keeps every added row, keeps a removed row removed, and
 asks you about a row both scopes changed.
