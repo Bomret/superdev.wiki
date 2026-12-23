@@ -66,8 +66,7 @@ An **absorbed** record is a triage record that a planned scope already covers. T
 anchor's `Absorbs` line once and shows each named record in the `absorbed` bucket, never also under `needs
 planning`. When two open anchors name one record, the row names both. The record returns to `needs
 planning` once its absorbing anchor closes, so a record the scope did not settle is never lost from the
-planning queue, unless a closed anchor names it elsewhere in its body. A store document that describes no `Absorbs` line absorbs nothing, and the survey groups
-every record as before with no gap line.
+planning queue, unless a closed anchor names it elsewhere in its body.
 
 A **likely resolved** record is a triage record a finished scope probably fixed. A closed scope anchor's
 body names it, so the survey shows it as a check to make, not as work to plan. A closed anchor's run-state
@@ -140,8 +139,10 @@ your repo is configured with:
 - its `## Triage record` section for the records,
 - its `## Intent record` section for the intent records,
 - its `## Untriaged item` section for the untriaged items,
-- its `## Release` section for the release signal,
-- its **Read an anchor's Absorbs line** call for the records a scope absorbs.
+- its `## Release` section for the release signal.
+
+For the records a scope absorbs, the survey reads each anchor's `Absorbs` line by superdev's own shared rule. What your
+store document states under **Read an anchor's Absorbs line** applies too.
 
 Configure a different slice store and the survey works there with no change to the command. A store
 document with no `## Untriaged item` section is a configuration gap and not an empty set. The survey names
@@ -165,4 +166,3 @@ run's trace as a timeline instead, and reads no slice store.
 
 It is not a control command: acting on a row is another command or a human decision. When a row is ambiguous, the survey shows the row with what it saw, because a wrong row costs you a
 glance. Running `/superdev:implement` on an anchor gets you that command's own checks.
-
