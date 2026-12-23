@@ -14,7 +14,12 @@ The sweep runs four read-only legs over the tree and merges what they find into 
 | Code | Correctness, security, duplication, and convention drift in the standing code |
 | Documentation | Claims the repository no longer supports, read cold and grounded against the code |
 | Tests | Dead and expensive tests, ranked by measured cost |
-| Configuration | Config documents that are absent, and configured facts the repository no longer supports |
+| Configuration | Config documents that are absent, configured facts the repository no longer supports, and an `## Agent skills` block or tool names that do not fit `docs/agents/` |
+
+The configuration leg reads `docs/agents/` and the `## Agent skills` block of the root instruction files. A block
+that disagrees with its document, and a superdev command or path left in the block or under `docs/agents/`, reach the
+intent as facts. A seed gap is a judgment you decide. A disagreement that the documentation leg reports too is listed
+once, under configuration.
 
 It then puts every judgment to you, in rank order, across as many questions as it takes, and writes the
 ones that survive as a plan-ready intent record in the slice store. A question you leave unanswered does not
@@ -64,4 +69,3 @@ before handing the repository to someone else, or on whatever interval your drif
 
 For a single change, `/superdev:review` is the faster answer. The sweep earns its cost when the question
 is about the repository rather than about a diff.
-
