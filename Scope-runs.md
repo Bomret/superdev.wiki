@@ -258,6 +258,11 @@ words (ADR 0334).
   the dispatch. It names every other live Claude Code session whose working directory lies in a worktree of the
   repository at the baseline or at the check, or whose listing row has no working directory, by its name or its id, with that directory or "an unknown directory". Where none was live, the
   bullet says so. Where the session list could not be read at either moment, the bullet names that moment and why.
+  The run state publishes each bullet, so the bullet words some values
+  ([The command chain](https://github.com/Bomret/superdev/wiki/The-command-chain#text-in-your-slice-store-and-pull-requests)).
+  A session name that holds `superdev` reads `another session`. A worktree or a session directory under `.superdev/`
+  is described as part of the local run records, a worktree with its branch or its detached HEAD where the check has
+  it. The line the check prints in your terminal gives the exact path and session name.
 - **Outside edits of a run's ledger, trace, or Definition-of-Done checklist.** No hook refuses them. `scope.js` keeps a digest of `ledger.md`,
   `trace.jsonl`, and `dod.md`, and a verb that writes to the run compares the three first. A file that differs prints one warning on
   stderr, and the verb goes on. A `dod.md` that exists but cannot be read refuses the verb. A write of `dod.md` by `scope.js` itself reseals it and warns of nothing. A trace edited this way counts the run's one doc-pass restart as spent, so deleting
