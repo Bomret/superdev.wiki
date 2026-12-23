@@ -16,7 +16,7 @@ the fix cycle's range.
 
 `/superdev:review` on a live scope checks the integrated scope branch against the run's Definition of Done.
 
-- **Entry.** It runs no test, and it starts no full-suite run anywhere: `/superdev:ship` takes the full-suite evidence, from the named CI checks or a local run (**Tests**). It reads red evidence instead: a red suite record at the tip or an ancestor of it, naming its commit and failing test files, and, where `docs/agents/verification.md` names CI checks and a pull request is open, a failed named check on that pull request's head, with its link and the commit it ran on. Review raises that check only where the head is the tip or an ancestor of it, and a later passing run that covers it closes it. Each red is a Critical finding in the fix list, even when the reviewer finds nothing else. A CI read that fails prints one unreadable line, and the review continues.
+- **Entry.** It runs no test and starts no full-suite run at entry: `/superdev:ship` takes the full-suite evidence, from the named CI checks or a local run (**Tests**). A fix cycle makes one full run only for red evidence that names no failed test file (**Red evidence closes on the cycle's own runs**). The entry reads red evidence instead: a red suite record at the tip or an ancestor of it, naming its commit and failing test files, and, where `docs/agents/verification.md` names CI checks and a pull request is open, a failed named check on that pull request's head, with its link and the commit it ran on. Review raises that check only where the head is the tip or an ancestor of it, and a later passing run that covers it closes it. Each red is a Critical finding in the fix list, even when the reviewer finds nothing else. A CI read that fails prints one unreadable line, and the review continues.
 - **The base.** At every stage before `shipped`, `submitted` included, it first merges the remote base tip into the scope branch when the branch lacks it, so the review judges the code that will land. A merge that resolved a conflict gets a `final-reviewer` re-review of its conflict resolution plus its reach, never of the whole range, and neither the merge nor that re-review counts toward the fix cap. Review pushes nothing: at `submitted` the merged tip stays local until `/superdev:ship` pushes it (**The command chain**). At `shipped` and `closed` it merges nothing.
 - **The reviewer.** It dispatches `final-reviewer` with the anchor's title and the path to `dod.md`. The
   reviewer derives acceptance criteria from the title before it reads the plan's (**Planning a feature**),
@@ -33,8 +33,8 @@ the fix cycle's range.
   Definition of Done's criteria. When you run `/superdev:review` on the scope again, after red CI, a base merge,
   or more commits, it reads only what changed since that tip: the new commits, each base merge as its conflict
   resolution, and the code and prose those changes reach. Every criterion they do not touch keeps its recorded
-  verdict. A scope whose tip has not moved dispatches no reviewer at all, and an open criterion still holds the
-  stage. The review reads the whole range again, and names why, when no tip is recorded, the recorded commit was
+  verdict. A scope whose tip has not moved, with no red evidence and no related defect standing, dispatches no reviewer
+  at all, and an open criterion still holds the stage. The review reads the whole range again, and names why, when no tip is recorded, the recorded commit was
   rewritten or is gone, the criteria changed, the old base cannot be traced, or the installed git is older than
   2.36 and cannot show a merge's conflict resolution. A review that leaves any finding standing, other than a
   deferred one, clears the record, so the next one reads the whole range.
@@ -66,10 +66,9 @@ dispatch hands it the slice's specification, its acceptance criteria, the subjec
 the slice's progress log, and no text from any implementer's report.
 
 In the blind pass, the correctness lens checks that the slice does what the specification asked, meets every
-criterion, adds nothing extra, opens no injection vector, and leaks no secret. The verification lens re-runs
-the tests itself, reads the produced artifact against intent, and names an input the fixtures do not cover.
-The blind pass also reads the slice's lines in the run trace, which no agent wrote: a `pass-to-pass` outcome
-and a missing fail-to-pass run are Important findings (**Tests**).
+criterion, adds nothing extra, opens no injection vector, and leaks no secret. The verification lens runs no
+test. It reads the slice's recorded runs in the run trace, which no agent wrote, and judges whether they cover
+the changed code (**Tests**). It also reads the produced artifact against intent.
 
 **The implementer checks its own work first.** On the full tier, an implementer that builds or fixes a slice
 writes a self-check to the progress log before it reports. It walks each acceptance criterion, each edge case
@@ -87,8 +86,8 @@ stays a finding, and a log that reports a green suite settles nothing the review
 reading adds goes into a separate `### After reading the progress log` section, and the verdict line comes
 last.
 
-**A re-review closes a finding from the diff.** It judges an earlier finding closed only from the diff and its
-own test run, never from a log line that says it is fixed. A defect the first review missed surfaces at the
+**A re-review closes a finding from the diff.** It judges an earlier finding closed only from the diff and the
+recorded runs, never from a log line that says it is fixed. A defect the first review missed surfaces at the
 scope review, whose entry reads the whole scope branch unless a repeat review reads only the delta.
 
 **Dependency verification.** An implementer that adds a direct dependency to a package manifest records it in
@@ -144,14 +143,16 @@ resume fails. This trades the second fresh read of the whole scope for speed: a 
 instead of about 163 s, and a defect only a fresh second read would find reaches ship or the pull request
 instead (ADR 0273). The one question an attended review asks comes before its first fix dispatch, once per
 broken Definition-of-Done criterion: fix it, or accept it as unmet with your reason. An accepted criterion
-carries an `accepted:` note with that reason and leaves the fix list. An unattended review never offers to
-accept a criterion. A review whose only standing findings are unclosable or deferred asks nothing and takes
-the early escape. To keep a finding unfixed, stop the run.
+carries an `accepted:` note with that reason and leaves the fix list. You can also confirm that the criterion holds, with
+your own observation. It then carries a `met:` note and leaves the fix list too. An unattended review never
+offers to accept a criterion. A review whose only standing findings are deferred has nothing to fix and asks
+nothing. To keep a finding unfixed, stop the run.
 
 Each cycle dispatches one implementer with the complete list. A finding that names failing behavior gets a RED
 test that reproduces it first, and a finding whose cause is not yet established runs the diagnosis loop first.
-A finding that names none, such as naming, takes no RED test and is verified by reading. Inside a cycle only the
-focused command runs, named by the cycle's base (`scope.js test focused --since <cycle-base>`), plus a fail-to-pass run where the cycle's commits change a test file and another file.
+A finding that names none, such as naming, takes no RED test and is verified by reading. A cycle runs test
+files: the one each increment works on, then the test files the cycle changed. The one full run is for red
+evidence that names no failed test file.
 
 Every fix dispatch asks the implementer to find each **sibling surface**: another place in its checkout that
 states the rule the fix changes, such as a reference, a glossary entry, a comment, or a test. It brings each
@@ -160,26 +161,28 @@ reported unedited, because the doc pass owns them. The controller greps for the 
 new wording, and sends back a report that missed a hit.
 
 **Red evidence closes on the cycle's own runs.** A cycle that fixes red evidence proves it with a passing run of
-the failed test files, or the focused command over its range, and the report says ship takes the full-suite
-evidence again. No fix cycle and no clean verdict starts a full-suite run.
+each failed test file at the cycle's tip. Red evidence that names no failed test file, a failed named CI check
+included, takes one passing run of the full command there. The report says ship takes the full-suite evidence
+again. A clean verdict starts no full-suite run.
 
 **The cap is three cycles.** A clean verdict ends the loop, and a finding still standing becomes a follow-up,
 never a fourth cycle, attended or unattended: every cap a runner can suspend by judging the rest cheap is no
-cap. At the cap, a remainder of only Minor findings advances the stage, and so does a remainder whose only
-Critical or Important findings are Missing RED, Pass-to-pass, or Missing fail-to-pass run, each named in the
-report. Any other remaining Critical or Important finding, broken criterion, red evidence, or related defect stops
+cap. At the cap, a remainder of only Minor findings advances the stage, each named in the report. A remaining
+Critical or Important finding, broken criterion, red evidence, or related defect stops
 the run with an unresolved defect (below). Its last message prints `Blocked:` with `/superdev:review <scope-slug>`, the command
 that resumes it.
 
 On a clean verdict, the controller ticks the criteria the fix reported met, clears any standing unresolved
-defect, writes the stage, records the reviewed tip, and prints `/superdev:document`.
+defect, writes the stage, records the reviewed tip, and starts `/superdev:document`. On a scope at
+`submitted` it starts `/superdev:ship` instead where your consent stands, and prints it where it does not (**The
+command chain** → *The repair loop*). A `docs` criterion that the fixes unticked sends it to document first.
 
 ### On each slice
 
 On the full tier, each `behavior` slice gets the same loop before it merges, with the same one-dispatch,
 complete-list, and RED-test rules and the same cap of three. The over-engineering pass runs beside the slice's
 first review. This loop never asks. At the cap, a remaining Critical or Important finding marks the slice
-`blocked`, unless it is only Missing RED, Pass-to-pass, or Missing fail-to-pass run.
+`blocked`.
 
 **A slice merges once only Minor findings remain.** Its Minors go to the run's Minor queue, so a slice does not
 wait on small fixes before the slices that depend on it can start. After the last slice merges, one sweep fixes
@@ -196,15 +199,15 @@ A few-line fix should not cost a whole scope. When every condition holds, an ad-
 fix the Minors inline, or leave them.
 
 - The review runs attended, without `--chained` or `--unattended`.
-- No Critical or Important finding stands, and the focused run did not fail.
+- No Critical or Important finding stands, and the run of the changed test files did not fail.
 - At least one Minor finding stands, a warranted cut included.
 - The subject ends at a commit. Uncommitted changes get no offer.
 - No `review-fix/` branch exists yet for the reviewed commit.
 
 A yes never touches your checkout. The review cuts a branch `review-fix/<short SHA>` from the reviewed commit
 into a fix worktree under the main working tree's `.superdev/review-fixes/`, runs the prepare command there, and
-dispatches one implementer to fix the whole list. One focused run covers the changed paths, and the review's own
-`final-reviewer` re-reviews only the fix's commits. That is the only cycle.
+dispatches one implementer to fix the whole list. One run covers the test files the fix changed, and the review's
+own `final-reviewer` re-reviews only the fix's commits. That is the only cycle.
 
 The report names the branch, its commits, the test result, and what the re-review still lists, and how to bring
 it in: `git merge review-fix/<short SHA>`, or a cherry-pick. The review merges, pushes, and opens nothing. It
@@ -241,9 +244,10 @@ fixed with the guard-rail remedy that proves it, and writes no new criterion.
 The review files a **triage record** for each deferred finding in your slice store the moment it defers: an
 issue carrying the `triage` label on Forgejo, Codeberg, GitHub, and Jira. The label name is configuration in
 `docs/agents/issue-tracker.md`. A triage record carries no feature label and no `ready` label, so
-`/superdev:implement` never selects it. It stays a note for a human until someone runs `/superdev:plan`, and its
-body carries that command, ready to copy. It names the finding, why no criterion covered it, the date, the
-feature label, the scope branch, and the scope anchor.
+`/superdev:implement` never selects it. It stays a note for a human until someone plans it: start
+`/superdev:plan` with the record's reference or its title. The record names the finding, why no criterion covered
+it, the date, the scope branch, and the scope anchor, in plain words (**The command chain** → *Text in your slice
+store and pull requests*).
 
 The run's ledger also carries a `**Deferred:**` bullet with the record's reference, and `/superdev:submit-pr`
 copies it into the pull-request body under `## Deferred to a plan`. The triage record is the copy that outlives
@@ -336,6 +340,7 @@ owning place, and other documents link there. `/superdev:document audit` reads t
 `unverified:`. In the superdev repository itself, the maintainer-only `drift-check` runs under
 `node scripts/run-tests.js`: it checks mechanical facts, such as a link that resolves or an ADR number that is
 unique, and fails on forbidden forms in shipped prose, never on how a clause is worded (ADR 0153).
+
 
 
 
