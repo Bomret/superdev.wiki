@@ -29,8 +29,8 @@ takes an after-step check of your main checkout (see **What the guards check** o
 - **`/superdev:implement`** drives the plan's slices to merge as a dependency-ordered graph. Run handoff then
   runs no test suite: its handoff pass settles the `scope` criteria, writes the stage `merged`, and starts
   `/superdev:review`. The scopetree and the run lock stay standing.
-- **`/superdev:review`** in scope mode dispatches `final-reviewer`, fixes what it finds, and runs no full-suite
-  run. A red local suite record, or a failed named CI check on the pull request's head, counts as a Critical
+- **`/superdev:review`** in scope mode dispatches `final-reviewer` and fixes what it finds. It starts no
+  full-suite run, apart from the one a fix cycle makes for red evidence that names no failed test file. A red local suite record, or a failed named CI check on the pull request's head, counts as a Critical
   finding at entry (**Review**). A clean verdict writes `reviewed` and starts `/superdev:document`.
 - **`/superdev:document`** dispatches `doc-writer` over the scope's range and reader-tests the result with
   `doc-reader`, with one fix round (**Documentation and knowledge base**). It writes `documented` and starts
@@ -202,7 +202,8 @@ On a feature whose change type is `fix`, each `behavior` slice starts at the dia
 failing test, whether the full tier's `implementer` or the lite controller builds it. A `docs` or `mechanical`
 slice skips the loop. Each builder reads the change type from the scope branch the ledger records.
 
-The scope review always dispatches `final-reviewer`. Its over-engineering pass runs on the entry review, except on
+The scope review dispatches `final-reviewer`, except on a repeat review that finds the scope unchanged, with no
+red evidence and no related defect. Its over-engineering pass runs on the entry review, except on
 a full-tier scope whose every slice is `behavior`, where each slice already had one. The `simplicity-reviewer`
 reads a diff for unnecessary complexity only: what to delete, what the standard library or the platform already
 does, which abstraction has one implementation. It is read-only, and the controller applies only the cuts it
@@ -214,12 +215,23 @@ The chain commands accept `--unattended` as an argument to that one invocation. 
 is never written to the run root, so an interrupted unattended run leaves the next command asking its questions as
 usual (ADR 0016). A command carrying the token never asks a question and never starts an interview command such as
 `/superdev:setup` or `/superdev:plan`. At each stop it takes the standing answer written for that stop. A stop with
-no standing answer blocks: the command moves the scope anchor to `blocked`, comments on it with the stop and the
-reason, and leaves the scope branch standing. Without afk consent, every unattended run ends at `/superdev:submit-pr`, and `/superdev:ship`, `/superdev:verify-ship`, and `/superdev:wrap-up` refuse `--unattended`. `/superdev:afk` is the one driver superdev ships for the token, described under **Afk runs**. Under afk consent, the three commands past submit-pr accept it.
+no standing answer blocks: the command moves the scope anchor to `blocked`, comments on it with the stop, the
+reason, and what you do next, and leaves the scope branch standing. Without afk consent, every unattended run ends at `/superdev:submit-pr`, and `/superdev:ship`, `/superdev:verify-ship`, and `/superdev:wrap-up` refuse `--unattended`. `/superdev:afk` is the one driver superdev ships for the token, described under **Afk runs**. Under afk consent, the three commands past submit-pr accept it.
 
 Inside a command, an attended run stops to ask where a decision is yours: an unreleased feature or contradicting
-slices at implement, the findings to fix at review, a step not run or a defect standing at submit-pr, and a fix
-loop that reached its cap with a blocking finding.
+slices at implement, an unmet Definition-of-Done criterion at review, and a step not run or a defect standing at
+submit-pr. A fix loop that reaches its cap with a blocking finding stops and asks nothing.
+
+## Text in your slice store and pull requests
+
+Your slice store and your pull requests can have readers who do not run superdev. The text superdev writes there
+therefore describes the behaviour and the step in plain words. This covers record titles, bodies, and comments, the
+published run state, and pull request titles and bodies. The text names neither superdev nor its commands, scripts, or
+paths. In a quoted text, such as a permission refusal, each such name is replaced by plain words in square brackets. A
+comment on a blocked anchor says why the run stopped and what a person does next. The exact command stands in the run's
+terminal output. Text about superdev itself is the exception and names what it is about: the records and pull requests
+of superdev's own repository, and a record that describes how superdev behaves, such as a defect in one of its
+commands.
 
 ## Afk runs
 
@@ -365,14 +377,15 @@ superdev reads every setting you can change from one file, `.superdev/info.json`
 environment variable of its own. A file shows what is set and belongs to one repository, and `.superdev/` is
 git-ignored, so a value that identifies you, such as a login, reaches no teammate.
 
-Every key is optional. A value that is not a whole number from 1 to 2147483647 counts as absent, and superdev
-names the key once on stderr.
+Every key is optional. A time bound or the test-slot count outside its range counts as absent, and superdev
+names it once on stderr. A time bound is a whole number from 1 to 2147483647, and the test-slot count one from 1
+to 64. The table leaves out the `issue-tracker` keys: **Planning a feature** describes the assignee, and **The
+conductor** the sibling paths.
 
 | Key | Default | What it sets |
 |-----|---------|--------------|
 | `code-host.pushTimeoutMs` | 60000 | The bound, in milliseconds, on every network git call that puts a scope branch on the remote. |
-| `verification.failToPassFloorMs` | 10000 | The floor under the bound of the fail-to-pass run's second run. |
-| `verification.failToPassControlMs` | 300000 | The bound of the fail-to-pass run's first run, against the changed code. |
+| `verification.testSlots` | 1 | How many test and prepare runs of the repository run at once on this machine. |
 | `knowledge-base.timeoutMs` | 30000 | The bound on every command of the knowledge-base backend. |
 | `knowledge-base.teaLogin` | none | For a Forgejo wiki: the `tea` login to use when several match the host. |
 
