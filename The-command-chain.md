@@ -2,7 +2,7 @@ A scope walks a chain of commands from its first slice to a closed anchor: `/sup
 `/superdev:review`, `/superdev:document`, `/superdev:submit-pr`, then `/superdev:ship`, `/superdev:verify-ship`,
 and `/superdev:wrap-up`. Each command reports and starts the next one in the same turn at its clean exit. This
 page covers what each command does, the stage line that remembers where a scope stands, the execution tiers,
-unattended runs, the conductor for several repositories, how each command starts the next, the shape of its last message, how superdev asks, the operator file, and
+unattended runs, the conductor for several repositories, the text superdev writes for other readers, how each command starts the next, the shape of its last message, how superdev asks, the operator file, and
 running on Windows. **Guide: Ship and wrap up** covers the tail after the pull request.
 
 ## The chain
@@ -37,10 +37,10 @@ takes an after-step check of your main checkout (see **What the guards check** o
   `/superdev:review` once instead (**Each command starts the next one**).
 - **`/superdev:submit-pr`** gates on the stage, refuses while a related defect awaits the scope review, asks once
   about a step that has not run or a defect that stands unresolved, pushes the scope branch, and opens the pull
-  request. It runs no test, and writes `submitted`.
-  On an attended run it asks once whether to ship, and your yes starts `/superdev:ship`. Where your repository
-  names CI checks, the question says that a yes merges once every named check is green, and that ship waits up to
-  60 minutes for them where the code-host document carries the check-status read script.
+  request. It runs no test, and writes `submitted`. On an attended run it asks once whether to ship, and your yes
+  starts `/superdev:ship`. Where you approved the merge ahead of time, it asks nothing and starts ship. Where your
+  repository names CI checks, the question says that a yes merges once every named check is green, and that ship
+  waits up to 60 minutes for them where the code-host document carries the check-status read script.
 - **`/superdev:ship`** refuses before its merge while a related defect awaits the scope review, naming
   `/superdev:review`. It takes the scope's full-suite evidence on the head it merges: every named CI check green,
   or its own local run of the full command where none is named. While a check is pending it waits in the
@@ -56,7 +56,7 @@ takes an after-step check of your main checkout (see **What the guards check** o
 Every command also works outside the chain: `/superdev:review` on a commit range is read-only, and
 `/superdev:document` with no range reconciles the whole doc tree. Ship, verify-ship, and wrap-up start only when
 you type them, ask for them, or the command before them starts them. Ship also starts on your yes to a ship question, which submit-pr asks and which a document pass on a submitted scope
-with no consent recorded asks too, and on carried consent from a clean review or document pass on a submitted scope
+with no consent recorded asks too, on an approval you gave in your own words, and on carried consent from a clean review or document pass on a submitted scope
 (see The repair loop).
 
 ### The stage line
@@ -190,9 +190,10 @@ producer's repository, refuses the run before it starts.
 `/superdev:plan` names the tier a plan triggers.
 
 - **`full`**, more than three slices. Each unblocked slice runs in parallel, in its own slicetree, with its own
-  `implementer` subagent. A `behavior` slice then gets a `slice-reviewer` check against its specification and a
-  `simplicity-reviewer` pass over its diff before the controller merges it. A `mechanical` or `docs` slice gets
-  neither: the suite is its net. The controller alone merges a slice into the scope branch.
+  `implementer` subagent. A `behavior` slice then gets a `slice-reviewer` before the controller merges it. Its first
+  review checks the slice against its specification and also looks for over-engineering in the slice's diff. A
+  `mechanical` or `docs` slice gets no slice review: the suite is its net. The controller alone merges a slice into the
+  scope branch.
 - **`lite`**, three slices or fewer. The controller implements each slice itself, test-first, in the scopetree:
   no slicetrees, no parallel workers, and no per-slice review. It performs the doc pass inline before it hands
   off.
@@ -203,8 +204,8 @@ slice skips the loop. Each builder reads the change type from the scope branch t
 
 The scope review dispatches `final-reviewer`, except on a repeat review that finds the scope unchanged, with no
 red evidence and no related defect. Its over-engineering pass runs on the entry review, except on
-a full-tier scope whose every slice is `behavior`, where each slice already had one. The `simplicity-reviewer`
-reads a diff for unnecessary complexity only: what to delete, what the standard library or the platform already
+a full-tier scope whose every slice is `behavior`, where each slice's first review already made that check. The scope review's pass is the
+`simplicity-reviewer`, which reads a diff for unnecessary complexity only: what to delete, what the standard library or the platform already
 does, which abstraction has one implementation. It is read-only, and the controller applies only the cuts it
 warrants. The dispatcher chooses each dispatch's model, or leaves the agent's default (**Review** describes the choice).
 
@@ -221,20 +222,25 @@ Inside a command, an attended run stops to ask where a decision is yours: an unr
 slices at implement, an unmet Definition-of-Done criterion at review, and a step not run or a defect standing at
 submit-pr. A fix loop that reaches its cap with a blocking finding stops and asks nothing.
 
-## Text in your slice store and pull requests
+## Text in your slice store, pull requests, and repository
 
-Your slice store and your pull requests can have readers who do not run superdev. The text superdev writes there
-therefore describes the behaviour and the step in plain words. This covers record titles, bodies, and comments, the
-published run state, and pull request titles and bodies. The text names neither superdev nor its commands, scripts, or
-paths. In a quoted text, such as a permission refusal, each such name is replaced by plain words in square brackets. A
-comment on a blocked anchor says why the run stopped and what a person does next. The exact command stands in the run's
-terminal output. Text about superdev itself is the exception and names what it is about: the records and pull requests
-of superdev's own repository, and a record that describes how superdev behaves, such as a defect in one of its
-commands.
+Your slice store, your pull requests, and your repository can have readers who do not run superdev. The text superdev
+writes there therefore describes the behavior and the step in plain words. This covers record titles, bodies, and
+comments, the published run state, and pull request titles, bodies, and comments. The same rule covers the documents
+superdev writes in your repository (**Documentation and knowledge base**). The text holds no tool name. That rules out
+superdev's name, its commands, scripts, environment names, `.superdev/` paths, and plugin files, and the ids of its own
+decisions and invariants. In a quoted text, such as a permission refusal, each such name is replaced by plain words in
+square brackets. A comment on a blocked anchor says why the run stopped and what a person does next. The exact command
+stands in the run's terminal output.
+
+Text about superdev itself is the exception and names what it is about. That is text written in superdev's own
+repository, or text that describes how superdev behaves, such as a defect in one of its commands. Text about a product
+that connects to superdev counts too, where it says what the product connects to. A value that contains the name, such as a repository name, stays as your repository
+holds it.
 
 ## Afk runs
 
-`/superdev:afk [<filter>]` takes released scope anchors through merge and close while the operator is away. The operator types it, and typing it is the merge consent for exactly the afk set it prints at its start. The set holds the open anchors that the slice store records as released, that are not shared with another repository, and that are not blocked. Each has no run past `planned`, matches the filter (a change type that its Scope name leads with, or an anchor reference), and has dependencies that are closed or belong to the set. afk takes them one at a time, in dependency order and then oldest first. Each runs in its own headless session, which starts `/superdev:implement <anchor reference> --unattended` under the one permission mode the operator picks at the start. After each anchor, afk surveys again and skips the dependents of an anchor that blocked or failed. It ends with a report of what closed, what blocked, and what waits.
+`/superdev:afk [<filter>]` takes released scope anchors through merge and close while the operator is away. The operator types it, and typing it is the merge consent for exactly the afk set it prints at its start. The set holds the open anchors that the slice store records as released, that are not shared with another repository, and that are not blocked. Each has no run past `planned`, matches the filter (a change type that its Scope name leads with, or an anchor reference), and has dependencies that are closed or belong to the set. afk takes them one at a time, in dependency order and then oldest first. Each runs in its own headless session, which starts `/superdev:implement <anchor reference> --unattended` under the one permission mode the operator picks at the start. The set stays as printed: afk makes no second survey. Before each next anchor, it re-reads the dependencies and the status of the anchors it recorded. An anchor that blocked, failed, or is waiting keeps its dependents from starting, directly and through other anchors. It ends with a report of what closed, what blocked, what failed, and what waits.
 
 Consent is bound to one child session. Submit-pr starts ship only where `scope.js afk consent` confirms two things: the scope's anchor is the one the afk record lists as running, and the invoking session is that anchor's recorded child session. A ship typed by hand, a ship from an outside loop, and a session started after a crash therefore merge nothing. A ship that afk consent started and then refuses the merge blocks the anchor, and the refusal leaves no consent for a later review to carry. Under posture `auto`, that ship deploys only where `docs/agents/deployment.md` carries the line `Unattended deploy: allowed`. Without the line, each target stays pending and the anchor waits for you.
 
@@ -289,23 +295,30 @@ review restart, or a start that fails. An ad-hoc review or
 document run starts nothing, and `/superdev:plan` starts nothing: you type `/superdev:implement` after reading the
 plan. A started command runs exactly as if you had typed it, with every check and question it has.
 
-**The ship question.** After it opens the pull request, `/superdev:submit-pr` asks one question: ship it now? A
-document pass on a submitted scope with no consent recorded asks the same question, and so does a conducted review at
-`submitted`. It names the pull request and says nobody has reviewed it. A yes merges it now through `/superdev:ship`, under your
-code host's approval rules and branch protection, so review the pull request first. Its yes is
-`Yes, ship it`, on the card, on a reply button, or typed as your message in the session that asked it. Typing
-`/superdev:ship <scope>` is a typed start and merges as well. Any other answer starts nothing, names `Yes, ship it`
-as the reply that ships, and leaves `/superdev:ship <scope>` for later. Ship then starts `/superdev:verify-ship` or `/superdev:wrap-up` on those
-routes, and verify-ship starts wrap-up once every criterion settles. A ship another session's brief started asks
-you one yes first, because a brief is never merge consent.
+**The ship question.** After it opens the pull request, `/superdev:submit-pr` asks one question: ship it now? Where
+you approved the merge ahead of time, it asks nothing and starts ship. A document pass on a submitted scope with no
+consent recorded asks the same question, and so does a conducted review at `submitted`. It names the pull request
+and says nobody has reviewed it. A yes merges it now through `/superdev:ship`, under your code host's approval
+rules and branch protection, so review the pull request first. Its yes is `Yes, ship it`, on the card, on a reply
+button, or typed as your message in the session that asked it. Typing `/superdev:ship <scope>` is a typed start and
+merges as well. On an attended run, an answer in your own words that clearly approves the merge counts too. Any
+other answer starts nothing, names `Yes, ship it` as a reply that ships, and leaves `/superdev:ship <scope>` for
+later. Ship then starts `/superdev:verify-ship` or `/superdev:wrap-up` on those routes, and verify-ship starts
+wrap-up once every criterion settles. A ship another session's brief started asks you one yes first, because a
+brief is never merge consent.
+
+**An approval ahead of time.** On an attended run you can approve the merge in your own words at any point from
+`/superdev:implement` on. superdev records the message only where the session transcript shows that you typed it, and
+shows you the terms it covers. The chain then starts ship with no ship question. You withdraw the approval in your own
+words too. [Guide: Ship and wrap up](https://github.com/Bomret/superdev/wiki/Guide:-Ship-and-wrap-up) gives the steps (ADR 0345).
 
 **The repair loop.** When `/superdev:ship` refuses on a failed check, a conflict, or a red suite, it names
 `/superdev:review <scope>` for you to type. That review fixes what it finds on the scope at `submitted`. On a clean
 verdict it starts `/superdev:document` when it unticked a `docs` criterion, and `/superdev:ship` otherwise, and
 document then starts ship (ADR 0268). If that doc pass breaks a criterion the review had met, document starts
 the review restart above, not ship. Each start of ship there needs your earlier consent to still stand: the
-refused ship you started is that consent, and `scope.js consent` reads it from the run trace, so the start
-behaves the same after `/clear` or in a new session. Your consent ends when a later ship ends any other way,
+refused ship you started is that consent, or your approval in your own words is, and `scope.js consent` reads it from the run trace, so the start
+behaves the same after `/clear` or in a new session. Your consent ends when you withdraw it, when a later ship ends any other way,
 when you decline ship's question whether to merge with a defect standing, or when you decline the deploy-gate
 question below. Each decline runs `step clear`, which withdraws the consent. Without it, review and document print
 `/superdev:ship <scope>` for you to type. A started ship keeps every check and question it has when typed, and
@@ -345,8 +358,8 @@ To have superdev ask every question in prose, add a deny rule that names `AskUse
 ```
 
 The rule removes the card from all of Claude Code, every other plugin and Claude Code's own questions included.
-superdev then asks every question in prose, and the ship question merges only on a typed `Yes, ship it` or a
-typed `/superdev:ship <scope>`. A card you
+superdev then asks every question in prose, and the ship question merges on a typed `Yes, ship it`, on a
+typed `/superdev:ship <scope>`, or on a clear approval in your own words on an attended run. A card you
 dismiss counts as no, and superdev does not ask it again. An unattended run asks nothing, and a conducted run
 still relays each question to the conductor.
 
