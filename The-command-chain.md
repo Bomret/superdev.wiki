@@ -25,12 +25,13 @@ ship question, a stop, or the finished stage. The main loop in your session read
 and dispatches the next step. Ad-hoc `/superdev:review <range>` stays in the main loop. Before and after each dispatch the main loop
 takes an after-step check of your main checkout (see **What the guards check** on **Scope runs**).
 
-- **`/superdev:implement`** drives the plan's slices to merge as a dependency-ordered graph. Run handoff then
-  runs no test suite: its handoff pass settles the `scope` criteria, writes the stage `merged`, and starts
+- **`/superdev:implement`** drives the plan's slices to merge as a dependency-ordered graph. Where your repository
+  names no CI check and has a full command, run handoff then runs the full suite once and records the result.
+  Its handoff pass settles the `scope` criteria, writes the stage `merged`, and starts
   `/superdev:review`. The scopetree and the run lock stay standing.
 - **`/superdev:review`** in scope mode dispatches `final-reviewer` and fixes what it finds. It starts no
   full-suite run, apart from the one a fix cycle makes for red evidence that names no failed test file. A red local suite record, or a failed named CI check on the pull request's head, counts as a Critical
-  finding at entry (**Review**). A clean verdict writes `reviewed` and starts `/superdev:document`.
+  finding at entry (**Review**). You can set the local record aside when the review asks (**Tests**). A clean verdict writes `reviewed` and starts `/superdev:document`.
 - **`/superdev:document`** dispatches `doc-writer` over the scope's range and reader-tests the result with
   `doc-reader`, with one fix round (**Documentation and knowledge base**). It writes `documented` and starts
   `/superdev:submit-pr`. When its own doc commit breaks a criterion the review had met, it starts
@@ -46,7 +47,7 @@ takes an after-step check of your main checkout (see **What the guards check** o
   or its own local run of the full command where none is named. While a check is pending it waits in the
   background, up to 60 minutes, where the code-host document carries the check-status read script, and refuses
   when a check fails or is still pending at the deadline. Without the read script it reads the check status once,
-  and a pending check refuses. It merges the pull request through `scope.js merge`, which runs your repository's merge script pinned to the tested head and merges only on a recorded consent, deploys the merge under the
+  and a pending check refuses. It merges the pull request through `scope.js merge`, which runs your repository's merge script pinned to the head whose evidence ship read and merges only on a recorded consent, deploys the merge under the
   repository's deploy posture (**Guide: Deploy after the merge**), and starts `/superdev:verify-ship` while a
   criterion is left to verify, `/superdev:wrap-up` otherwise.
 - **`/superdev:verify-ship`** observes the deployed system and settles the criteria only it can show. When every
@@ -189,12 +190,12 @@ producer's repository, refuses the run before it starts.
 `/superdev:implement` derives the tier from the slice count on every run, and never persists it.
 `/superdev:plan` names the tier a plan triggers.
 
-- **`full`**, more than three slices. Each unblocked slice runs in parallel, in its own slicetree, with its own
+- **`full`**, more than three `behavior` slices. Each unblocked slice runs in parallel, in its own slicetree, with its own
   `implementer` subagent. A `behavior` slice then gets a `slice-reviewer` before the controller merges it. Its first
   review checks the slice against its specification and also looks for over-engineering in the slice's diff. A
   `mechanical` or `docs` slice gets no slice review: the suite is its net. The controller alone merges a slice into the
   scope branch.
-- **`lite`**, three slices or fewer. The controller implements each slice itself, test-first, in the scopetree:
+- **`lite`**, three `behavior` slices or fewer. The controller implements each slice itself, test-first, in the scopetree:
   no slicetrees, no parallel workers, and no per-slice review. It performs the doc pass inline before it hands
   off.
 
@@ -219,8 +220,8 @@ no standing answer blocks: the command moves the scope anchor to `blocked`, comm
 reason, and what you do next, and leaves the scope branch standing. Without afk consent, every unattended run ends at `/superdev:submit-pr`, and `/superdev:ship`, `/superdev:verify-ship`, and `/superdev:wrap-up` refuse `--unattended`. `/superdev:afk` is the one driver superdev ships for the token, described under **Afk runs**. Under afk consent, the three commands past submit-pr accept it.
 
 Inside a command, an attended run stops to ask where a decision is yours: an unreleased feature or contradicting
-slices at implement, an unmet Definition-of-Done criterion at review, and a step not run or a defect standing at
-submit-pr. A fix loop that reaches its cap with a blocking finding stops and asks nothing.
+slices at implement, an unmet Definition-of-Done criterion or a red local suite result at review, a step not run or a
+defect standing at submit-pr, and a local suite run without a green result at ship. A fix loop that reaches its cap with a blocking finding stops and asks nothing.
 
 ## Text in your slice store, pull requests, and repository
 
