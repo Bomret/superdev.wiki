@@ -43,9 +43,9 @@ Every step inside the loops makes a file run, `scope.js test path <file>... -- <
 
 The full command runs where the integrated branch is judged:
 
-- **The run handoff.** After the last slice, where no `## CI` section names a check, `/superdev:implement` runs the full command once and records the result. A red result blocks nothing there: the scope review reads it as red evidence and its fix loop closes it.
+- **The run handoff.** After the last slice, where no `## CI` section names a check, `/superdev:implement` runs the full command once and records the result. A red result blocks nothing there: the scope review reads it as red evidence, and its fix loop closes it unless you set it aside when the review asks (**Tests**).
 - **`/superdev:ship`** reuses a green record the head still earns, on the same commit or across later commits the carry covers, and runs the full command otherwise. With named CI checks, ship runs nothing locally and reads their status instead (**Tests**).
-- `/superdev:review` runs no full suite on its own. A red suite record or a failed named check opens a fix cycle.
+- `/superdev:review` runs no full suite on its own. A red suite record that you do not set aside, or a failed named check, opens a fix cycle.
 
 A slice merge runs no suite, on either tier. A break between two slices that each pass alone surfaces in the handoff's full run or in ship's evidence, and the review's fix loop repairs it.
 
@@ -92,7 +92,7 @@ node scripts/run-tests.js --related {paths}
 ### What changes once declared
 
 - **The carry.** A green suite record carries across a range of other changes when `scope.js test selector --since <record commit>` passed on a clean tree at the tip and its recorded path set named every changed path itself. A directory covers no file under it. A changed selector file, or a changed run configuration in `verification.md`, always forces a full run, and so does any failed run at the tip.
-- **Ship covers a late change.** When commits land after the green record, such as a doc pass that changes more than Markdown, `/superdev:ship` runs the selector over every path changed since that record before it runs the full suite. A pass merges with no full run and no second review. A fail records the suite red and points you to `/superdev:review <scope>`. The same run covers the tip after a base merge and before the push, and it needs a green record at an earlier commit than the tip.
+- **Ship covers a late change.** When commits land after the green record, such as a doc pass that changes more than Markdown, `/superdev:ship` runs the selector over every path changed since that record before it runs the full suite. A pass merges with no full run and no second review. A fail records the suite red, and ship asks you whether to merge that commit anyway (**Tests**). A no merges nothing and points you to `/superdev:review <scope>`. Where the base branch has moved past the tip, ship does not ask at this point. It tests the merged tip, and asks only if that run does not end green either. The same run covers the tip after a base merge and before the push, and it needs a green record at an earlier commit than the tip.
 - **The recorded rerun.** When one full run fails on a single test file, the controller can record a rerun with `scope.js suite rerun <test-file> <triage-ref>`. The controller first files a triage record, an issue in the slice store that quotes the failure and gives the rerun its cited reason. The failed record then passes the gate once that file alone passes on a clean tree at the tip. Only one full run at the tip may have failed, and a tip takes one rerun. The rerun needs no selector, and a doc pass's Markdown-only commits after it carry as they do after a green record.
 
 ### Where to look next
