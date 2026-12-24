@@ -7,8 +7,8 @@ step.
 
 superdev runs two kinds of test command. A **file run** runs named test files, through `scope.js test path <file>... --
 <command>`, and the command filters to those files by the runner's own means. The **full command** is the first
-fenced block of `docs/agents/verification.md` outside its `## Prepare command`, `## CI`, and `## Complete selector`
-sections and runs whatever your repository calls its full suite, an affected form
+fenced block of `docs/agents/verification.md` outside its `## Prepare command`, `## CI`, `## Complete selector`, and
+`## Test runners` sections and runs whatever your repository calls its full suite, an affected form
 included. Every run inside a slice's build loop and a review's fix loop is a file run. The full command runs once
 where a scope's integrated work is judged.
 
@@ -28,7 +28,7 @@ run handoff and at ship.
 - **The run handoff.** When the last slice has landed, `/superdev:implement` makes the one full run of the build,
   `scope.js test full` in the scope checkout on the tip, and records its result. It makes the run only where
   `docs/agents/verification.md` names no check in its `## CI` section and has a full command. A red result blocks
-  nothing there: the scope review reads it as red evidence.
+  nothing there: the scope review reads it as red evidence, and asks you whether to set it aside.
 - **The scope review.** `/superdev:review` starts no full-suite run. At entry it reads two kinds of red
   evidence: a red suite record at the tip or an ancestor of it, and a failed named CI check on the pull
   request's head. Review raises that check only where the head is the tip or an ancestor of it. A later passing run
@@ -39,9 +39,10 @@ run handoff and at ship.
 - **Ship.** `/superdev:ship` takes the full-suite evidence for the head it merges. Where
   `docs/agents/verification.md` lists named CI checks in its `## CI` section, every named check must read green
   on that exact commit, and ship runs nothing locally. Otherwise ship reuses the green record the handoff or an earlier
-  run wrote where the record or a carry covers the head, runs the full command on that head where none does, and a red
-  result merges nothing. There is one exception. Where the full run failed in exactly one test file, superdev files a
-  triage record quoting the failure and reruns that file alone, once. A clean pass counts the head as green.
+  run wrote where the record or a carry covers the head, and runs the full command on that head where none does. A red
+  result merges nothing unless you accept it (**A suite result you decide to accept**). Where the full run failed in
+  exactly one test file, superdev first files a triage record quoting the failure and reruns that file alone, once. A
+  clean pass counts the head as green.
 
 A slice that meets a failing test it did not cause names it and fixes nothing. The review's fix loop repairs
 it. A merge or pull you make yourself, outside a superdev run, runs no test command.
@@ -115,7 +116,7 @@ starts its fix loop from that failure.
 ### After the review
 
 `/superdev:ship` merges only a head whose full-suite evidence it read. On the local path that is a green suite
-record. The documentation step commits after the review, so the tip moves past the
+record, or your waiver for that commit (**A suite result you decide to accept**). The documentation step commits after the review, so the tip moves past the
 recorded commit. Documentation is not part of what your project ships, so superdev runs no test after the
 review to cover those commits: `/superdev:document` runs no test command.
 
@@ -137,6 +138,27 @@ its timing command keeps the carry. The changes since take the first rung that f
 No test run recorded at the tip may have failed, and the latest one, if any, does not read `unknown`. A doc pass
 that touches anything else, such as a code comment, takes a rung of its own. Where no rung covers the tip, ship runs
 the full command on it before it merges. `/superdev:submit-pr` runs no test.
+
+### A suite result you decide to accept
+
+A local run can end without a green result for a reason outside your change, such as a package feed that limits
+requests, a missing `docker`, or a suite your machine cannot finish. superdev then asks you, and a **suite waiver** is
+your yes. It exists for repositories that name no CI check. A named check takes no waiver.
+
+- **At ship.** Ship asks after its run ended red, denied, or unfinished, never before a run. The question names the
+  commit, how the run ended, and the failed test files where they are known. A yes merges exactly that commit, with no
+  further suite run. A new commit, a documentation-only one included, needs its own evidence.
+- **At the scope review.** The review asks before its first reviewer starts, when the recorded local result is red. A
+  yes sets that result aside: it raises no finding and uses no fix cycle. It approves no merge, and ship still takes its
+  own evidence.
+
+A no, or an answer that is not clearly a yes, leaves everything as it is without a waiver. A waiver answer neither gives nor
+withdraws your approval to merge. An unattended run asks nothing. It accepts a waiver you gave earlier for the same commit.
+A conducted run relays the question to you.
+
+The anchor's run state shows each waiver with the commit, the failed files, and any words you add to your answer. The
+pull request's text shows them too for a waiver you give before the pull request opens. The
+suite result itself keeps its red or denied reading. A run you pick up on another machine from its issue takes no waiver over.
 
 ## Whether a test can fail
 
